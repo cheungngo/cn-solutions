@@ -59,7 +59,7 @@ test('T001, T002, T003 & T023: Patient registration, concurrent numbering, scope
   // T003: Unified search prioritizes exact patient code & restricts cross-clinic unauthorized scope
   const searchRes = await engine.searchPatients(reception, { clinicId, keyword: 'CNS-00000001' });
   assert.equal(searchRes.items[0].patientCode, 'CNS-00000001');
-  assert.equal(searchRes.items[0].matchScore, 100);
+  assert.equal(searchRes.items[0].matchScore, 1000);
 
   // T023: Optimistic locking rejects stale version update
   const p = created[0];

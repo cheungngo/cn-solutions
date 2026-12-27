@@ -1,71 +1,37 @@
-# CN Solutions — Clinic Management System (v1.0.0)
+# CN Solutions — Clinic Management System (v2.0.0)
 
-**CN Solutions** (`CNS`) is a modular, multi-clinic management and Electronic Medical Record (EMR) web application constructed exclusively from the functional audit and architectural implementation plan specifications.
+**CN Solutions** (`CNS v2.0.0`) is a fault-tolerant, data-integrity-focused multi-clinic management and psychiatric/specialist Electronic Medical Record (EMR) platform built on a modular monolith architecture.
 
-## Core Capabilities
+## What's New in v2.0.0 (Algorithm, Codebase & Cybersecurity Upgrade)
 
-- **8 Primary Operational Modules** with single-key keyboard mnemonics (IME-safe):
-  - `A` **預約資料 (Appointments & Front Desk)**: 11 sub-tabs (`1` Current Queue with 17-action dispatch bar, `2` Today's Appointments, `3` 5-minute Appointment Log, `4` Weekly 15-minute Matrix, `5` Quick Patient Registration, `6` Insurance Preapproval, `7` Voice Messages, `8` Public Holidays, `9` Patient Recall, `0` Laboratory Tracking, `-` Batch Appointment Reminders).
-  - `C` **診症 (Clinical Consultation & EMR)**: Context- and permission-gated 3-pane clinical workspace with Presenting Complaint, Examination, HKCTT Diagnosis coding, Prescription builder, Lab Orders, Medical Certificates/Referral Letters, Draft Billing, locked finalization (Version 1), and versioned authorized amendments (Version 2+).
-  - `D` **藥庫資料 (Pharmacy)**: Shared inventory ledger with FEFO (First Expiry, First Out) batch allocation, non-negative atomic stock enforcement, weighted-average valuation, Dangerous Drugs (`DD`) register, stock-in/out histories, and dispensing labels.
-  - `R` **報告 (Reporting & Audit Trail)**: 9 report tabs powered by a unified 25-report catalog covering Clinic/Doctor Daily, Monthly, and Custom Range matrices, Management Income reports, server-timestamped Audit Trail (`審查記錄報告`), POS Terminal Reconciliation, CSV exports, and print views.
-  - `P` **病人資料 (Patient Master Index)**: Unified priority-ranked search (via `POST /api/v1/patients/search`), 11-field Advanced Search, atomic `CNS-00000001` patient numbering, duplicate detection, optimistic locking (`version`), AES-256-GCM sensitive identifier protection, and 5-section demographics/addresses/emergency/consent/insurance form.
-  - `E` **支出資料 (Expenses & Accounts Payable)**: Split-screen Expenses Ledger (`X`) and Accounts Payable (`U`) with one-click payable settlement reconciliation.
-  - `I` **倉庫資料 (Warehouse)**: Consumables and general supplies inventory sharing the immutable movement ledger (remediating the legacy duplicate `總成本` column defect).
-  - `G` **管理設定 (Administration)**: All 14 leaf configuration pages covering Clinics (`PH303A`, `TOP2001`, `TST`), Doctors (6 configured practitioners), Users (MFA/TOTP + clinic/doctor scope + medical-record privacy locks), Role Templates, Printers (9 presets), Payment Accounts, Charge Items, Appointment Presets, Laboratory Catalog, Doctor & Global Medical Dictionaries, Address Book, Document Templates, and Program Settings (HKCTT toggles, edit-window policy, Zero-AR mode, and 13 system utilities).
-- **Trilingual UI**: Traditional Chinese (`中文繁體`, default), Simplified Chinese (`中文简体`), and `English`, with `Asia/Hong_Kong` timezone and `HKD` integer-cent monetary precision.
-- **Security Posture**: HTTPS-only Nginx TLS 1.2/1.3 reverse proxy configuration, HTTP-only session cookies, CSRF header enforcement, RFC 6238 TOTP + SMS MFA, server-enforced RBAC + clinic/doctor data scope, idempotency keys on consequential mutations, and append-only audit logging.
+1. **Architecture & Explicit Domain Boundaries (`packages/*` & `apps/api/src/*`)**:
+   - Dedicated workspace libraries: `@cns/algorithms`, `@cns/domain`, `@cns/database`, `@cns/transactions`, `@cns/security`, `@cns/audit`, `@cns/integrity`, `@cns/observability`, `@cns/configuration`, `@cns/permissions`, `@cns/localization`, `@cns/validation`, `@cns/contracts`, `@cns/shared-types`, and `@cns/ui`.
+   - Per-module separation (`controller`, `service`, `repository`, `validator`, `events`, `errors`, `types`) across all clinical and operational modules, plus startup configuration enforcement (`apps/api/src/bootstrap/`) that refuses to start in production if PostgreSQL, strong KEK/signing secrets, or non-demo settings are absent.
+2. **Algorithm Upgrades (`@cns/algorithms`)**:
+   - **Multi-Stage Indexed Patient Search**: Full/half-width NFKC normalization, `+852` phone folding, Traditional/Simplified Chinese equivalence, order-insensitive English tokens, O(log n) B-tree & prefix candidate retrieval (`PatientSearchIndex`), and 1000..300 priority ranking (<50 ms p95 at 10,000+ patients).
+   - **Two-Stage Weighted Duplicate Detection & Reversible Merge**: `0.45*Identity + 0.20*Phone + 0.15*DOB + 0.15*Name + 0.05*Address` with exact-ID mandatory warning, contradictory-ID veto, and audited reversible `merge`/`unmerge` endpoints.
+   - **Interval Scheduling, 288-Bit Availability Bitmap & Slot Recommendations**: O(n) half-open `[start, end)` interval subtraction, 36-byte (`288` five-minute slots) derived doctor/day bitmaps (`78,840` bytes for 6 doctors × 365 days), and explainable slot scoring.
+   - **Stable Binary-Heap Priority Queue & EWMA Wait Estimation**: Clinician-assigned urgency + appointment eligibility ordering (never using psychiatric diagnosis to deprioritize), formal transition-audited lifecycle state machine, and EWMA (`α = 0.25`) waiting-time range estimation.
+   - **Immutable EMR Lifecycle & Versioned Draft Autosave**: Envelope-encrypted `consultation_drafts` (`draftRevision`), immutable `consultation_versions` & `prescription_versions`, universal optimistic concurrency, and 1.5s debounced autosave status indicator without browser `localStorage`.
+   - **Transactional FEFO, Stock Reconciliation & Replenishment Forecasting**: Deterministic batch lock ordering, quarantined/recalled/reserved/expired stock exclusion, movement-ledger reconciliation, and 7d/30d/90d reorder-point & stockout forecasting.
+   - **Double-Entry Accounting Journal & Incremental Reporting Projections**: Balanced general ledger (`Total Debits === Total Credits`), non-destructive reversal entries, deterministic Largest-Remainder rounding, and incremental report projections with HKT freshness timestamps.
+   - **Transactional Outbox**: Capped exponential backoff with full jitter (`random(0, min(MaxDelay, BaseDelay * 2^Attempt))`), dead-letter handling, and abandoned-lock crash recovery.
+3. **10-Layer Defensive Cybersecurity, Integrity & Anomaly Detection**:
+   - L0–L4 data classification & KMS envelope encryption (`KEK` wrapping per-record `DEK`s with key rotation preserving historical decryption).
+   - Strict response minimization (`PatientSearchResult`, `PatientQueueSummary`, `PatientBillingSummary`) and allowlisted PII-redacting `StructuredSecurityLogger` (`0` clinical fields logged).
+   - Tamper-evident hash-chained `AuditEvent` sequence + HMAC-signed batch manifests, 15 automated invariants (`INT-001`–`INT-015`), and Observation-Only Median/MAD (`0.6745`) anomaly detection.
+   - Cost-weighted Token-Bucket API rate limiting, formula-safe CSV exports, opaque encrypted document keys, 5-zone Docker network isolation, WAL PITR backup scripts, 12-step signed disaster-recovery validator, CycloneDX SBOM generator, and signed artifact verification.
 
-## Quick Start (Zero External Dependencies Required — Node >= 18)
+## Quick Start (Node >= 18, Zero External Install Required)
 
 ```bash
-# 1. Build the standalone web SPA bundle into apps/web/dist
-npm run build
-
-# 2. Run the 24-case automated unit, integration, and workflow test suite (T001-T024)
-npm test
-
-# 3. Reset/seed synthetic clinic dataset (optional; auto-seeded on first start)
-npm run seed
-
-# 4. Launch the CN Solutions API + Web Server on http://127.0.0.1:3000
-npm start
+npm run build            # Compile standalone SPA bundle into apps/web/dist
+npm test                 # Execute 250+ automated unit, concurrency, security, integrity, perf, recovery & E2E tests
+npm run recovery:verify  # Run 12-step automated disaster recovery validation & output signed report
+npm run sbom             # Generate CycloneDX 1.5 Software Bill of Materials
+npm start                # Launch CN Solutions v2.0.0 on http://127.0.0.1:3000
 ```
 
-## Demo Accounts (Synthetic Development Credentials)
+## Synthetic Demo Accounts (Development Mode Only — `CnsDemo!2026`)
 
-All seeded accounts use password `CnsDemo!2026`:
-
-| Username | Role Template | Medical Records Access | MFA | Scope |
-|---|---|---|---|---|
-| `drcheung` | `Psychiatrist` | Permitted (linked to `DR CHEUNG`) | Off | `PH303A`, `TOP2001`, `TST` |
-| `admin` | `Admin` | Restricted (`restrictMedicalRecords: true`) | Off | `PH303A`, `TOP2001`, `TST` |
-| `reception` | `Receptionist` | Restricted | Off | `PH303A`, `TOP2001`, `TST` |
-| `pharmacist` | `Pharmacist` | Restricted | Off | `PH303A`, `TOP2001`, `TST` |
-| `accountant` | `Accountant` | Restricted | Off | `PH303A`, `TOP2001`, `TST` |
-| `mfauser` | `Psychiatrist` | Permitted | **Enabled** (TOTP / dev OTP `246810`) | `PH303A`, `TOP2001` |
-
-## Repository Structure
-
-```text
-cn-solutions/
-├── apps/
-│   ├── api/            # Modular monolith /api/v1 backend, RBAC, SSE events & transactional store
-│   ├── web/            # Trilingual SPA source + pre-built apps/web/dist bundle
-│   └── worker/         # Background jobs (reminders, inventory reconciliation, outbox, finance checks)
-├── packages/
-│   ├── contracts/      # API v1 endpoint definitions
-│   ├── localization/   # zh-Hant, zh-Hans & en dictionaries
-│   ├── permissions/    # 10-node permission tree, role templates & canAccess() policy engine
-│   ├── shared-types/   # Domain enums, events & TypeScript definitions
-│   ├── ui/             # Theme tokens & HKD currency formatting
-│   ├── utilities/      # Deterministic scheduling, FEFO, queue, invoice, report & template engines
-│   └── validation/     # Payload & business-rule validators
-├── database/
-│   ├── prisma/         # PostgreSQL schema.prisma, migrations (btree_gist overlap constraint) & seed
-│   ├── functions/      # Atomic PostgreSQL sequence & stock-deduction functions
-│   └── reports/        # Financial & inventory SQL reconciliation views
-├── infrastructure/     # Dockerfiles, HTTPS-only Nginx reverse proxy, healthcheck & backup scripts
-├── tests/              # Unit, HTTP API integration & end-to-end clinical workflow tests (T001-T024)
-└── docs/               # Architecture, database, API v1, workflow & operator documentation
-```
+`drcheung` (`Psychiatrist`), `admin` (`Admin`, medical records restricted), `reception` (`Receptionist`), `pharmacist` (`Pharmacist`), `accountant` (`Accountant`), `mfauser` (`Psychiatrist` with RFC 6238 TOTP / dev OTP `246810`).

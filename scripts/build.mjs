@@ -28,6 +28,7 @@ const orderedModules = [
   'config/modules.mjs',
   'router/routes.mjs',
   'composables/useShortcuts.mjs',
+  'composables/usePatientContext.mjs',
   'stores/clinicContext.mjs',
   'services/api.mjs',
   'App.mjs',
@@ -35,7 +36,7 @@ const orderedModules = [
 ];
 
 const jsParts = [
-  '/* CN Solutions Clinic Management System v1.0.0 — Standalone SPA Bundle */',
+  '/* CN Solutions Clinic Management System v2.0.0 — Standalone SPA Bundle */',
   '(function () {',
   '  "use strict";',
   `  window.__CNS_LOCALES__ = ${JSON.stringify(locales)};`

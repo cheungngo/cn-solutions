@@ -3,6 +3,7 @@ import { resolveHashRoute } from './router/routes.mjs';
 import { dispatchScopedShortcut } from './composables/useShortcuts.mjs';
 import { createClinicContextState, switchActiveClinic } from './stores/clinicContext.mjs';
 import { CnsApiClient } from './services/api.mjs';
+import { PatientContextGuard, createDebouncer } from './composables/usePatientContext.mjs';
 
 function esc(v) {
   return String(v ?? '')
@@ -34,6 +35,7 @@ function todayStr() {
 
 export function mountCnsApp(rootEl, locales) {
   const api = new CnsApiClient();
+  const patientGuard = new PatientContextGuard();
 
   const state = {
     locale: 'zh-Hant',
@@ -72,7 +74,10 @@ export function mountCnsApp(rootEl, locales) {
     selectedReportKey: 'detailed-revenue',
     reportResult: null,
     auditLogs: [],
-    adminBundle: null
+    adminBundle: null,
+    autosaveState: 'SAVED', // SAVED | SAVING | DIRTY | INTERRUPTED | CONFLICT
+    draftRevision: 0,
+    systemIntegrity: null
   };
 
   function t(keyPath) {
@@ -250,6 +255,9 @@ export function mountCnsApp(rootEl, locales) {
         }
       } else if (v === 'settings') {
         state.adminBundle = await api.request(`/api/v1/settings?clinicId=${cid}`);
+        if (state.route.page === 'operationalIntegrity') {
+          state.systemIntegrity = await api.request('/api/v1/system/integrity');
+        }
       }
     } catch (err) {
       showToast(err.message, true);
@@ -801,6 +809,7 @@ export function mountCnsApp(rootEl, locales) {
                 <th>${esc(t('appointments.arrivalTime'))}</th>
                 <th>${esc(t('appointments.voucherNo'))}</th>
                 <th>${esc(t('appointments.status'))}</th>
+                <th>${esc(t('appointments.estimatedWait'))}</th>
                 <th>${esc(t('appointments.tasks'))}</th>
               </tr>
             </thead>
@@ -817,10 +826,11 @@ export function mountCnsApp(rootEl, locales) {
                   <td>${esc((q.arrivedAt || '').slice(11, 16))}</td>
                   <td>${esc(q.voucherNumber || '-')}</td>
                   <td><span class="cns-pill cns-pill-info">${esc(q.status)}</span></td>
+                  <td style="font-size:11.5px;">${esc(q.estimatedWaitRange || '—')}</td>
                   <td style="font-size:11.5px;">
                     Bill:${esc(q.billingStatus)} · Rx:${esc(q.dispensingStatus)} · Lab:${esc(q.laboratoryStatus)}
                   </td>
-                </tr>`).join('') : `<tr><td colspan="11" style="text-align:center;color:var(--cns-muted);">${esc(t('common.noRecords'))}</td></tr>`}
+                </tr>`).join('') : `<tr><td colspan="12" style="text-align:center;color:var(--cns-muted);">${esc(t('common.noRecords'))}</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -832,6 +842,7 @@ export function mountCnsApp(rootEl, locales) {
             <button type="button" class="cns-btn cns-btn-primary" data-action="queue-checkin">排隊登記 <span class="cns-keycap">Q</span></button>
             <button type="button" class="cns-btn" data-action="queue-call" ${!selQ ? 'disabled' : ''}>叫號 Call</button>
             <button type="button" class="cns-btn" data-action="book-appointment">預約 <span class="cns-keycap">A</span></button>
+            <button type="button" class="cns-btn" data-action="recommend-slots">智能時段建議</button>
             <button type="button" class="cns-btn" data-action="queue-edit-memo" ${!selQ ? 'disabled' : ''}>備註 <span class="cns-keycap">R</span></button>
             <button type="button" class="cns-btn cns-btn-primary" data-action="queue-complete" ${!selQ ? 'disabled' : ''}>完成 <span class="cns-keycap">I</span></button>
             <button type="button" class="cns-btn" data-action="queue-duration" ${!selQ ? 'disabled' : ''}>設定需時 <span class="cns-keycap">O</span></button>
@@ -1165,7 +1176,12 @@ export function mountCnsApp(rootEl, locales) {
 
           <!-- Center: Clinical Documentation -->
           <form id="cns-consultation-form" class="cns-card">
-            <h3 class="cns-card-title"><span>Clinical Encounter Documentation</span></h3>
+            <h3 class="cns-card-title">
+              <span>Clinical Encounter Documentation</span>
+              <span id="cns-autosave-pill" class="cns-pill ${state.autosaveState === 'SAVED' ? 'cns-pill-ok' : (state.autosaveState === 'CONFLICT' || state.autosaveState === 'INTERRUPTED' ? 'cns-pill-danger' : 'cns-pill-warn')}">
+                ● ${state.autosaveState === 'SAVED' ? 'Saved' : state.autosaveState === 'SAVING' ? 'Saving…' : state.autosaveState === 'DIRTY' ? 'Not saved' : state.autosaveState === 'CONFLICT' ? 'Version conflict' : 'Connection interrupted'}
+              </span>
+            </h3>
             ${c ? `
               <div style="display:flex;flex-direction:column;gap:10px;">
                 <div class="cns-field">
@@ -1336,7 +1352,8 @@ export function mountCnsApp(rootEl, locales) {
               <button type="button" class="cns-btn cns-btn-primary" data-action="inv-stock-in" data-domain="${domain}">${esc(t('inventory.stockIn'))} <span class="cns-keycap">I</span></button>
               <button type="button" class="cns-btn" data-action="inv-stock-out" data-domain="${domain}">${esc(t('inventory.stockOut'))} <span class="cns-keycap">O</span></button>
               ${isPharmacy
-                ? `<button type="button" class="cns-btn" data-action="inv-dd-register">${esc(t('inventory.ddRegister'))} <span class="cns-keycap">W</span></button>`
+                ? `<button type="button" class="cns-btn" data-action="inv-dd-register">${esc(t('inventory.ddRegister'))} <span class="cns-keycap">W</span></button>
+              <button type="button" class="cns-btn" data-action="inv-forecast">預測補貨及對帳 Forecast</button>`
                 : `<button type="button" class="cns-btn" data-action="inv-reorder-toggle">${esc(t('inventory.reorderFilter'))} <span class="cns-keycap">W</span></button>`}
               <button type="button" class="cns-btn" data-action="inv-history-out" data-domain="${domain}">${esc(t('inventory.stockOutHistory'))} <span class="cns-keycap">S</span></button>
               <button type="button" class="cns-btn" data-action="print-page">列印 <span class="cns-keycap">P</span></button>
@@ -1416,6 +1433,7 @@ export function mountCnsApp(rootEl, locales) {
           ${res ? `
             <h3 class="cns-card-title">
               <span>${esc(res.report?.code || '')} — ${esc(state.locale === 'en' ? res.report?.nameEn : res.report?.nameZh)} (${esc(res.fromDate)} → ${esc(res.toDate)})</span>
+              <span class="cns-pill cns-pill-info">${esc(res.freshnessLabel || '')}</span>
             </h3>
             <div class="cns-table-wrap">
               <table class="cns-table">
@@ -1712,7 +1730,8 @@ export function mountCnsApp(rootEl, locales) {
       { key: 'addressBook', label: t('settings.addressBook'), hash: '#/ManagementSettings/AddressBook' },
       { key: 'medicalThesaurus', label: t('settings.medicalThesaurus'), hash: '#/ManagementSettings/MedicalThesaurus' },
       { key: 'fileTemplates', label: t('settings.fileTemplates'), hash: '#/ManagementSettings/FileTemplate' },
-      { key: 'programSettings', label: t('settings.programSettings'), hash: '#/ManagementSettings/ProgramSettings' }
+      { key: 'programSettings', label: t('settings.programSettings'), hash: '#/ManagementSettings/ProgramSettings' },
+      { key: 'operationalIntegrity', label: t('settings.operationalIntegrity'), hash: '#/ManagementSettings/OperationalIntegrity' }
     ];
 
     let content = '';
@@ -1869,6 +1888,39 @@ export function mountCnsApp(rootEl, locales) {
             ${(b.documentTemplates || []).map((dt) => `<tr><td><strong>${esc(dt.name)}</strong></td><td>${esc(dt.category)}</td><td>${esc(dt.title)}</td><td>${esc(dt.printerName)}</td><td>${esc(dt.docType)}</td></tr>`).join('')}
           </tbody>
         </table>`;
+    } else if (page === 'operationalIntegrity') {
+      const si = state.systemIntegrity;
+      content = `
+        <h3 class="cns-card-title">
+          <span>${esc(t('settings.operationalIntegrity'))} (v2.0.0)</span>
+          <button type="button" class="cns-btn cns-btn-primary" data-action="seal-audit-batch">封存審計批次 Seal Signed Audit Batch</button>
+        </h3>
+        ${si ? `
+          <div class="cns-grid-3" style="margin-bottom:14px;">
+            <div style="padding:12px;border:1px solid var(--cns-border);border-radius:8px;">
+              <strong>15 Integrity Invariants</strong>
+              <div style="margin-top:6px;"><span class="cns-pill ${si.integrity.healthy ? 'cns-pill-ok' : 'cns-pill-danger'}">${si.integrity.passedInvariants} / ${si.integrity.totalInvariants} PASS</span></div>
+            </div>
+            <div style="padding:12px;border:1px solid var(--cns-border);border-radius:8px;">
+              <strong>Tamper-Evident Audit Chain</strong>
+              <div style="margin-top:6px;"><span class="cns-pill ${si.auditVerification.valid ? 'cns-pill-ok' : 'cns-pill-danger'}">${si.auditVerification.valid ? 'VERIFIED' : 'DISCREPANCY'} (${si.auditVerification.checkedEvents} events, ${si.auditVerification.checkedManifests} manifests)</span></div>
+            </div>
+            <div style="padding:12px;border:1px solid var(--cns-border);border-radius:8px;">
+              <strong>Median / MAD Anomaly Monitor</strong>
+              <div style="margin-top:6px;"><span class="cns-pill cns-pill-info">${esc(si.anomalies.mode)} · ${si.anomalies.alerts.length} advisory alert(s)</span></div>
+            </div>
+          </div>
+          <table class="cns-table">
+            <thead><tr><th>Invariant / Metric</th><th>Status / Classification</th><th>Details</th></tr></thead>
+            <tbody>
+              ${Object.entries(si.integrity.invariantStatus || {}).map(([id, st]) => `
+                <tr><td><code>${esc(id)}</code></td><td><span class="cns-pill ${st === 'PASS' ? 'cns-pill-ok' : 'cns-pill-danger'}">${esc(st)}</span></td><td>Automated domain & ledger invariant check</td></tr>
+              `).join('')}
+              ${(si.anomalies.findings || []).map((f) => `
+                <tr><td><code>${esc(f.metric)}</code></td><td><span class="cns-pill cns-pill-info">${esc(f.classification)}</span></td><td>Current=${f.currentValue} · Median=${f.median} · MAD=${f.mad} · Score=${f.score}</td></tr>
+              `).join('')}
+            </tbody>
+          </table>` : '<div>Loading integrity diagnostics…</div>'}`;
     } else {
       const ps = b.programSettings || {};
       const utilities = [
@@ -2122,7 +2174,10 @@ export function mountCnsApp(rootEl, locales) {
 
     rootEl.querySelectorAll('[data-select-patient]').forEach((btn) => {
       btn.onclick = async () => {
-        state.clinicCtx.selectedPatient = await api.request(`/api/v1/patients/${btn.dataset.selectPatient}?clinicId=${state.clinicCtx.activeClinicId}`);
+        const ticket = patientGuard.switchPatient(btn.dataset.selectPatient);
+        const res = await api.request(`/api/v1/patients/${ticket.patientId}?clinicId=${state.clinicCtx.activeClinicId}`, { signal: ticket.signal });
+        if (!patientGuard.isCurrent(ticket)) return; // Discard stale patient context response!
+        state.clinicCtx.selectedPatient = res;
         render();
       };
     });
@@ -2264,6 +2319,47 @@ export function mountCnsApp(rootEl, locales) {
         refreshCurrentViewData();
       };
     });
+
+    // Consultation debounced autosave (1.5s, never stored in browser localStorage)
+    const consultFormEl = rootEl.querySelector('#cns-consultation-form');
+    if (consultFormEl && state.activeConsultation?.status === 'DRAFT') {
+      const autosaver = createDebouncer(async () => {
+        if (!state.activeConsultation || state.activeConsultation.status !== 'DRAFT') return;
+        const fd = new FormData(consultFormEl);
+        try {
+          state.autosaveState = 'SAVING';
+          const pill = rootEl.querySelector('#cns-autosave-pill');
+          if (pill) pill.textContent = '● Saving…';
+          const res = await api.request(`/api/v1/consultations/${state.activeConsultation.id}/drafts`, {
+            method: 'POST',
+            body: {
+              ...Object.fromEntries(fd.entries()),
+              expectedDraftRevision: state.activeConsultation.latestDraftRevision || 0
+            }
+          });
+          state.activeConsultation.latestDraftRevision = res.draftRevision;
+          state.autosaveState = 'SAVED';
+          if (pill) { pill.textContent = '● Saved'; pill.className = 'cns-pill cns-pill-ok'; }
+        } catch (err) {
+          state.autosaveState = err.code === 'OPTIMISTIC_LOCK_CONFLICT' ? 'CONFLICT' : 'INTERRUPTED';
+          const pill = rootEl.querySelector('#cns-autosave-pill');
+          if (pill) {
+            pill.textContent = state.autosaveState === 'CONFLICT' ? '● Version conflict' : '● Connection interrupted';
+            pill.className = 'cns-pill cns-pill-danger';
+          }
+        }
+      }, 1500);
+
+      consultFormEl.querySelectorAll('textarea').forEach((ta) => {
+        ta.oninput = () => {
+          state.autosaveState = 'DIRTY';
+          state.clinicCtx.hasUnsavedWork = true;
+          const pill = rootEl.querySelector('#cns-autosave-pill');
+          if (pill) { pill.textContent = '● Not saved'; pill.className = 'cns-pill cns-pill-warn'; }
+          autosaver.schedule();
+        };
+      });
+    }
 
     // Consultation selection & start
     rootEl.querySelectorAll('[data-select-consult]').forEach((el) => {
@@ -2855,6 +2951,49 @@ export function mountCnsApp(rootEl, locales) {
           await api.request(`/api/v1/patients/${state.editingPatient.id}/recalls`, { method: 'POST', body: { clinicId: cid, recallDate: todayStr(), note } });
           showToast('Recall scheduled.');
         }
+      } else if (act === 'recommend-slots') {
+        const bf = rootEl.querySelector('#cns-frontdesk-booking-form');
+        const fd = bf ? new FormData(bf) : new FormData();
+        const docId = fd.get('doctorId') || state.clinicCtx.availableDoctors[0]?.id;
+        const dt = fd.get('date') || state.selectedDate;
+        const dur = fd.get('durationMinutes') || 15;
+        const pref = fd.get('time') || '10:00';
+        const rec = await api.request(`/api/v1/appointments/recommend-slots?clinicId=${cid}&doctorId=${docId}&date=${dt}&durationMinutes=${dur}&preferredTime=${pref}`);
+        state.modal = {
+          title: `Bitmap Recommended Slots (${rec.bitmapBytes}-byte cache · Est. Wait: ${rec.estimatedWaitRange})`,
+          html: `
+            <table class="cns-table">
+              <thead><tr><th>Slot</th><th>Score</th><th>Fragmentation</th><th>Time Pref</th></tr></thead>
+              <tbody>
+                ${(rec.recommendations || []).map((r) => `
+                  <tr><td><strong>${esc(r.time)}</strong> (${r.durationMinutes}m)</td><td><strong>${r.score}</strong></td><td>${r.breakdown.reducedCalendarFragmentation}</td><td>${r.breakdown.patientTimePreference}</td></tr>
+                `).join('')}
+              </tbody>
+            </table>`
+        };
+        render();
+      } else if (act === 'inv-forecast') {
+        const fc = await api.request(`/api/v1/inventory/forecast?clinicId=${cid}`);
+        state.modal = {
+          title: `Predictive Stock Replenishment & Ledger Reconciliation (Reconciled: ${fc.allReconciled ? 'YES' : 'NO'})`,
+          html: `
+            <table class="cns-table">
+              <thead><tr><th>Item</th><th>Avail</th><th>30d Avg/d</th><th>Reorder Pt</th><th>Days Rem.</th><th>Rec. Order</th><th>Status</th></tr></thead>
+              <tbody>
+                ${(fc.forecasts || []).map((f) => `
+                  <tr>
+                    <td><strong>${esc(f.name)}</strong></td><td>${f.available}</td><td>${f.avgDaily30d}</td>
+                    <td>${f.reorderPoint}</td><td>${f.daysRemaining}d</td><td>${f.recommendedOrderQty}</td>
+                    <td><span class="cns-pill ${f.status === 'NORMAL' ? 'cns-pill-ok' : (f.status === 'CRITICAL' ? 'cns-pill-danger' : 'cns-pill-warn')}">${esc(f.status)}</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`
+        };
+        render();
+      } else if (act === 'seal-audit-batch') {
+        const out = await api.request('/api/v1/audit-logs/seal-batch', { method: 'POST', body: {} });
+        showToast(out.sealed ? `Sealed signed audit manifest #${out.manifest.batchSequence}` : 'All audit events are already sealed.');
+        refreshCurrentViewData();
       } else if (act === 'print-page') {
         window.print();
       }

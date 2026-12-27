@@ -1,7 +1,7 @@
-/* CN Solutions Clinic Management System v1.0.0 — Standalone SPA Bundle */
+/* CN Solutions Clinic Management System v2.0.0 — Standalone SPA Bundle */
 (function () {
   "use strict";
-  window.__CNS_LOCALES__ = {"zh-Hant":{"app":{"name":"CN Solutions","subtitle":"綜合診所管理及電子病歷系統","version":"版本 1.0.0","compatibilityNotice":"CN Solutions 支援現代桌面及平板瀏覽器（建議解像度 1366×768 或以上），全程強制 HTTPS 加密連線。","statusHealthy":"系統正常 · HTTPS 安全保護"},"auth":{"username":"用戶名","password":"密 碼","forgotPassword":"忘記密碼","login":"登 錄","mfaTitle":"多重身份驗證 (MFA)","mfaPrompt":"請輸入驗證器應用程式 (TOTP) 或短訊一次性密碼","mfaCode":"一次性密碼","verify":"驗證並登入","changePassword":"更改密碼","oldPassword":"現有密碼","newPassword":"新密碼","logout":"退出","demoAccounts":"測試帳戶"},"nav":{"clinic":"診所","doctor":"醫生","allDoctors":"全部醫生 (ALL)","language":"語言","notifications":"消息列表","help":"快捷鍵及系統說明","close":"關閉","more":"更多","home":"首頁"},"modules":{"appointments":"預約資料","consultations":"診症","pharmacy":"藥庫資料","reports":"報告","patients":"病人資料","expenses":"支出資料","warehouse":"倉庫資料","settings":"管理設定"},"dashboard":{"todayQueue":"今日排隊","waiting":"等候中","consulting":"診症中","postConsult":"待取藥／收費","completed":"已完成","notifications":"消息列表","lowStock":"低庫存警報","procurement":"採購建議","viewInventory":"查看藥庫 →","noMessages":"暫無數據","consultationGatedNotice":"此帳戶沒有直接讀取醫療記錄權限，請以醫生帳戶登入或由等候隊列進入。"},"appointments":{"tab1":"等候中","tab2":"今天預約","tab3":"預約日誌","tab4":"每周一覽表","tab5":"新病人資料","tab6":"預先批核","tab7":"語音訊息","tab8":"公眾假期","tab9":"召回","tab10":"化驗","tab11":"預約提醒","findPatient":"尋找病人","searchPlaceholder":"身份證號/其他證件編號/病人編號/英文名稱/中文名稱/無線電話/電話","patientCode":"病人編號","docNumber":"證件號","otherDocNumber":"其他證件號","ehrssId":"電子健康紀錄編號","insuranceNo":"保險單號","remark":"備註","mobile":"無線電話 (M)","tel":"電話 (T)","dob":"出生日期","name":"姓名","date":"日期","time":"時間","duration":"所需時間","voucherNo":"保險券號碼","memo":"備忘","completionFilter":"病人完成狀態","incompletePatients":"未完成病人","completedPatients":"已完成病人","patientCount":"個病人","queueNo":"隊列編號","source":"來源","apptTime":"預約時間","arrivalTime":"到達時間","status":"狀態","tasks":"待辦工序","useModernView":"使用新版","today":"今天","prevDay":"前一天","nextDay":"後一天","weekdays":["一","二","三","四","五","六","日"]},"patients":{"totalPatients":"病人資料總數","lastPatientCode":"最後使用病人編號","modifiedDate":"修改日期","advancedSearch":"高級搜索","reset":"重置","search":"搜索","newPatient":"新增病人","sectionBasic":"1. 基本資料","sectionOther":"2. 其他資料（地址、介紹人及關聯病人）","sectionEmergency":"3. 緊急聯絡人","sectionConsent":"4. 推廣訊息同意","sectionInsurance":"5. 保險資料","englishName":"英文名稱","chineseName":"中文名稱","gender":"性別","genderFemale":"女性","genderMale":"男性","genderUnknown":"不明性別","salutation":"稱呼","docType":"證件類型","email":"電郵","occupation":"職業","category":"類別","bloodType":"血型","residentialAddress":"住宅地址","officeAddress":"辦公室地址","referrerCategory":"介紹人類別","referrer":"介紹人","primaryDoctor":"負責醫生","familyHistory":"家族歷史","relatedPatients":"關聯病人","relationship":"與病人關係","acceptMarketing":"接受推廣及健康資訊訊息","insurer":"保險公司","policyNo":"保單編號","memberNo":"會員編號","insuranceRemark":"保險備註","setDefault":"預設","age":"年齡","registeredAt":"註冊時間"},"consultation":{"worklist":"診症工作清單","medicalHistory":"病歷紀錄及過往版本","allergies":"藥物及過敏紀錄","healthData":"健康數據 (生命表徵)","presentingComplaint":"主訴 (Presenting Complaint)","examination":"臨床檢查 (Examination)","assessment":"評估及診斷 (Assessment / HKCTT)","plan":"治療計劃 (Treatment Plan)","prescription":"處方藥物 (Prescription)","labOrder":"化驗申請 (Laboratory)","documents":"醫療證明書／轉介信","billing":"診金及收費項目","saveDraft":"儲存草稿","finalize":"完成並鎖定病歷","amend":"授權修訂病歷","amendReason":"修訂原因（必填）","versionHistory":"版本紀錄"},"inventory":{"drugName":"藥物名稱","itemName":"貨品名稱","strength":"強度","unit":"單位","stockOnHand":"存量","reorderLevel":"訂購水平","unitCost":"單位成本","unitPrice":"單位售價","totalPrice":"總售價","totalCost":"總成本","ddFlag":"危險藥物 (DD)","includeInactive":"包括停用項目","stockIn":"入貨","stockOut":"出貨","stockInHistory":"入貨紀錄","stockOutHistory":"出貨紀錄","ddRegister":"顯示危險藥物登記冊","reorderFilter":"顯示訂貨清單","itemLabel":"貨品標籤","dispense":"配藥核發 (FEFO)"},"expenses":{"expensesTab":"支出帳 (X)","payableTab":"應付帳 (U)","payee":"收款人","category":"種類","paymentMethod":"支付方式","amount":"金額","entryDate":"輸入日期","settledDate":"成交日期","settled":"已成交","unsettledOnly":"未成交","showMonth":"顯示月份"},"reports":{"tab1":"診所每日報告","tab2":"診所每月報告","tab3":"診所自訂時段報告","tab4":"醫生每日報告","tab5":"醫生每月報告","tab6":"醫生自訂時段報告","tab7":"管理人員報告","tab8":"審查記錄報告","tab9":"POS機報告","exportCsv":"匯出","print":"列印","view":"檢視"},"settings":{"clinicInfo":"診所資料","doctorInfo":"醫生資料","userManagement":"用戶管理","roleManagement":"權限模板管理","printers":"印表機","chargeAccounts":"收費帳戶","chargeItems":"收費項目","appointmentNotes":"預約備註","laboratoryCatalog":"化驗目錄","doctorThesaurus":"醫生醫學詞庫","addressBook":"通訊錄","medicalThesaurus":"醫學詞庫","fileTemplates":"文件範本","programSettings":"程式設定"},"common":{"save":"存檔","new":"新增","edit":"編輯","delete":"刪除","cancel":"取消","confirm":"確認","search":"搜索","print":"列印","export":"匯出","home":"首頁","back":"返回","showAll":"顯示所有","active":"活躍","inactive":"停用","noPermission":"沒有存取權限","noRecords":"暫無記錄","unsavedConfirm":"尚有未儲存更改，確定切換診所並清除目前選取狀態？"}},"zh-Hans":{"app":{"name":"CN Solutions","subtitle":"综合诊所管理及电子病历系统","version":"版本 1.0.0","compatibilityNotice":"CN Solutions 支持现代桌面及平板浏览器（建议分辨率 1366×768 或以上），全程强制 HTTPS 加密连接。","statusHealthy":"系统正常 · HTTPS 安全保护"},"auth":{"username":"用户名","password":"密 码","forgotPassword":"忘记密码","login":"登 录","mfaTitle":"多重身份验证 (MFA)","mfaPrompt":"请输入验证器应用程序 (TOTP) 或短信一次性密码","mfaCode":"一次性密码","verify":"验证并登录","changePassword":"更改密码","oldPassword":"现有密码","newPassword":"新密码","logout":"退出","demoAccounts":"测试账户"},"nav":{"clinic":"诊所","doctor":"医生","allDoctors":"全部医生 (ALL)","language":"语言","notifications":"消息列表","help":"快捷键及系统说明","close":"关闭","more":"更多","home":"首页"},"modules":{"appointments":"预约资料","consultations":"诊症","pharmacy":"药库资料","reports":"报告","patients":"病人资料","expenses":"支出资料","warehouse":"仓库资料","settings":"管理设定"},"dashboard":{"todayQueue":"今日排队","waiting":"等候中","consulting":"诊症中","postConsult":"待取药／收费","completed":"已完成","notifications":"消息列表","lowStock":"低库存警报","procurement":"采购建议","viewInventory":"查看药库 →","noMessages":"暂无数据","consultationGatedNotice":"此账户没有直接读取医疗记录权限，请以医生账户登录或由等候队列进入。"},"appointments":{"tab1":"等候中","tab2":"今天预约","tab3":"预约日志","tab4":"每周一览表","tab5":"新病人资料","tab6":"预先批核","tab7":"语音讯息","tab8":"公众假期","tab9":"召回","tab10":"化验","tab11":"预约提醒","findPatient":"寻找病人","searchPlaceholder":"身份证号/其他证件编号/病人编号/英文名称/中文名称/无线电话/电话","patientCode":"病人编号","docNumber":"证件号","otherDocNumber":"其他证件号","ehrssId":"电子健康纪录编号","insuranceNo":"保险单号","remark":"备注","mobile":"无线电话 (M)","tel":"电话 (T)","dob":"出生日期","name":"姓名","date":"日期","time":"时间","duration":"所需时间","voucherNo":"保险券号码","memo":"备忘","completionFilter":"病人完成状态","incompletePatients":"未完成病人","completedPatients":"已完成病人","patientCount":"个病人","queueNo":"队列编号","source":"来源","apptTime":"预约时间","arrivalTime":"到达时间","status":"状态","tasks":"待办工序","useModernView":"使用新版","today":"今天","prevDay":"前一天","nextDay":"后一天","weekdays":["一","二","三","四","五","六","日"]},"patients":{"totalPatients":"病人资料总数","lastPatientCode":"最后使用病人编号","modifiedDate":"修改日期","advancedSearch":"高级搜索","reset":"重置","search":"搜索","newPatient":"新增病人","sectionBasic":"1. 基本资料","sectionOther":"2. 其他资料（地址、介绍人及关联病人）","sectionEmergency":"3. 紧急联络人","sectionConsent":"4. 推广讯息同意","sectionInsurance":"5. 保险资料","englishName":"英文名称","chineseName":"中文名称","gender":"性别","genderFemale":"女性","genderMale":"男性","genderUnknown":"不明性别","salutation":"称呼","docType":"证件类型","email":"电邮","occupation":"职业","category":"类别","bloodType":"血型","residentialAddress":"住宅地址","officeAddress":"办公室地址","referrerCategory":"介绍人类别","referrer":"介绍人","primaryDoctor":"负责医生","familyHistory":"家族历史","relatedPatients":"关联病人","relationship":"与病人关系","acceptMarketing":"接受推广及健康资讯讯息","insurer":"保险公司","policyNo":"保单编号","memberNo":"会员编号","insuranceRemark":"保险备注","setDefault":"预设","age":"年龄","registeredAt":"注册时间"},"consultation":{"worklist":"诊症工作清单","medicalHistory":"病历纪录及过往版本","allergies":"药物及过敏纪录","healthData":"健康数据 (生命体征)","presentingComplaint":"主诉 (Presenting Complaint)","examination":"临床检查 (Examination)","assessment":"评估及诊断 (Assessment / HKCTT)","plan":"治疗计划 (Treatment Plan)","prescription":"处方药物 (Prescription)","labOrder":"化验申请 (Laboratory)","documents":"医疗证明书／转介信","billing":"诊金及收费项目","saveDraft":"保存草稿","finalize":"完成并锁定病历","amend":"授权修订病历","amendReason":"修订原因（必填）","versionHistory":"版本纪录"},"inventory":{"drugName":"药物名称","itemName":"货品名称","strength":"强度","unit":"单位","stockOnHand":"存量","reorderLevel":"订购水平","unitCost":"单位成本","unitPrice":"单位售价","totalPrice":"总售价","totalCost":"总成本","ddFlag":"危险药物 (DD)","includeInactive":"包括停用项目","stockIn":"入货","stockOut":"出货","stockInHistory":"入货纪录","stockOutHistory":"出货纪录","ddRegister":"显示危险药物登记册","reorderFilter":"显示订货清单","itemLabel":"货品标签","dispense":"配药核发 (FEFO)"},"expenses":{"expensesTab":"支出帐 (X)","payableTab":"应付帐 (U)","payee":"收款人","category":"种类","paymentMethod":"支付方式","amount":"金额","entryDate":"输入日期","settledDate":"成交日期","settled":"已成交","unsettledOnly":"未成交","showMonth":"显示月份"},"reports":{"tab1":"诊所每日报告","tab2":"诊所每月报告","tab3":"诊所自订时段报告","tab4":"医生每日报告","tab5":"医生每月报告","tab6":"医生自订时段报告","tab7":"管理人员报告","tab8":"审查记录报告","tab9":"POS机报告","exportCsv":"汇出","print":"打印","view":"检视"},"settings":{"clinicInfo":"诊所资料","doctorInfo":"医生资料","userManagement":"用户管理","roleManagement":"权限模板管理","printers":"打印机","chargeAccounts":"收费账户","chargeItems":"收费项目","appointmentNotes":"预约备注","laboratoryCatalog":"化验目录","doctorThesaurus":"医生医学词库","addressBook":"通讯录","medicalThesaurus":"医学词库","fileTemplates":"文件范本","programSettings":"程式设定"},"common":{"save":"存档","new":"新增","edit":"编辑","delete":"删除","cancel":"取消","confirm":"确认","search":"搜索","print":"打印","export":"汇出","home":"首页","back":"返回","showAll":"显示所有","active":"活跃","inactive":"停用","noPermission":"没有访问权限","noRecords":"暂无记录","unsavedConfirm":"尚有未保存更改，确定切换诊所并清除当前选取状态？"}},"en":{"app":{"name":"CN Solutions","subtitle":"Clinic Management & Electronic Medical Record Platform","version":"Version 1.0.0","compatibilityNotice":"CN Solutions is optimized for modern desktop and tablet browsers (recommended >= 1366×768) over HTTPS-only transport.","statusHealthy":"System Healthy · HTTPS Protected"},"auth":{"username":"Username","password":"Password","forgotPassword":"Forgot Password","login":"Log In","mfaTitle":"Multi-Factor Authentication (MFA)","mfaPrompt":"Enter your authenticator app (TOTP) or SMS one-time passcode","mfaCode":"One-Time Code","verify":"Verify & Sign In","changePassword":"Change Password","oldPassword":"Current Password","newPassword":"New Password","logout":"Sign Out","demoAccounts":"Demo Accounts"},"nav":{"clinic":"Clinic","doctor":"Doctor","allDoctors":"All Doctors (ALL)","language":"Language","notifications":"Notifications","help":"Keyboard Shortcuts & Help","close":"Close","more":"More","home":"Home"},"modules":{"appointments":"Appointments","consultations":"Consultation","pharmacy":"Pharmacy","reports":"Reports","patients":"Patients","expenses":"Expenses","warehouse":"Warehouse","settings":"Administration"},"dashboard":{"todayQueue":"Today's Queue","waiting":"Waiting","consulting":"Consulting","postConsult":"Post-Consult / Billing","completed":"Completed","notifications":"Notifications","lowStock":"Low Stock Alerts","procurement":"Procurement","viewInventory":"View Inventory →","noMessages":"No messages","consultationGatedNotice":"Medical record access is restricted for this account. Sign in as an authorized clinician or dispatch from the queue."},"appointments":{"tab1":"Current Queue","tab2":"Today's Appointments","tab3":"Appointment Log","tab4":"Weekly Calendar","tab5":"New Patient","tab6":"Preapproval","tab7":"Voice Messages","tab8":"Public Holidays","tab9":"Patient Recall","tab10":"Laboratory","tab11":"Reminders","findPatient":"Find Patient","searchPlaceholder":"HKID / Other ID / Patient Code / English Name / Chinese Name / Mobile / Tel","patientCode":"Patient Code","docNumber":"Document ID","otherDocNumber":"Other Document ID","ehrssId":"eHRSS ID","insuranceNo":"Policy No.","remark":"Remarks","mobile":"Mobile (M)","tel":"Telephone (T)","dob":"Date of Birth","name":"Patient Name","date":"Date","time":"Time","duration":"Duration","voucherNo":"Voucher No.","memo":"Memo","completionFilter":"Completion Status","incompletePatients":"Incomplete Patients","completedPatients":"Completed Patients","patientCount":"patients","queueNo":"Queue #","source":"Source","apptTime":"Appt Time","arrivalTime":"Arrived At","status":"Status","tasks":"Tasks","useModernView":"Enhanced View","today":"Today","prevDay":"Prev Day","nextDay":"Next Day","weekdays":["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]},"patients":{"totalPatients":"Total Patients","lastPatientCode":"Last Patient Code","modifiedDate":"Last Modified","advancedSearch":"Advanced Search","reset":"Reset","search":"Search","newPatient":"New Patient","sectionBasic":"1. Core Demographics","sectionOther":"2. Addresses, Referral & Linked Patients","sectionEmergency":"3. Emergency Contact","sectionConsent":"4. Marketing Consent","sectionInsurance":"5. Insurance Policies","englishName":"English Name","chineseName":"Chinese Name","gender":"Gender","genderFemale":"Female","genderMale":"Male","genderUnknown":"Unknown","salutation":"Salutation","docType":"ID Type","email":"Email","occupation":"Occupation","category":"Category","bloodType":"Blood Type","residentialAddress":"Residential Address","officeAddress":"Office Address","referrerCategory":"Referrer Type","referrer":"Referrer","primaryDoctor":"Primary Doctor","familyHistory":"Family History","relatedPatients":"Linked Patients","relationship":"Relationship","acceptMarketing":"Accept clinic communications & health updates","insurer":"Insurer","policyNo":"Policy No.","memberNo":"Member No.","insuranceRemark":"Remarks","setDefault":"Default","age":"Age","registeredAt":"Registered"},"consultation":{"worklist":"Consultation Worklist","medicalHistory":"Medical History & Versions","allergies":"Recorded Allergies","healthData":"Health Data (Vitals)","presentingComplaint":"Presenting Complaint","examination":"Clinical Examination","assessment":"Assessment / Diagnosis (HKCTT)","plan":"Treatment Plan","prescription":"Prescription","labOrder":"Laboratory Orders","documents":"Certificates & Letters","billing":"Consultation & Service Charges","saveDraft":"Save Draft","finalize":"Finalize & Lock Record","amend":"Authorized Amendment","amendReason":"Amendment Reason (Required)","versionHistory":"Version History"},"inventory":{"drugName":"Drug Name","itemName":"Item Name","strength":"Strength","unit":"Unit","stockOnHand":"Stock on Hand","reorderLevel":"Reorder Level","unitCost":"Unit Cost","unitPrice":"Unit Selling Price","totalPrice":"Total Selling Value","totalCost":"Total Cost","ddFlag":"Dangerous Drug (DD)","includeInactive":"Include Inactive","stockIn":"Stock In","stockOut":"Stock Out","stockInHistory":"Stock-In History","stockOutHistory":"Stock-Out History","ddRegister":"Dangerous Drugs Register","reorderFilter":"Show Reorder List","itemLabel":"Item Label","dispense":"Dispense (FEFO)"},"expenses":{"expensesTab":"Expenses Ledger (X)","payableTab":"Accounts Payable (U)","payee":"Payee","category":"Category","paymentMethod":"Payment Method","amount":"Amount","entryDate":"Entry Date","settledDate":"Settled Date","settled":"Settled","unsettledOnly":"Unsettled Only","showMonth":"Show Month"},"reports":{"tab1":"Clinic Daily","tab2":"Clinic Monthly","tab3":"Clinic Custom Range","tab4":"Doctor Daily","tab5":"Doctor Monthly","tab6":"Doctor Custom Range","tab7":"Management","tab8":"Audit Trail","tab9":"POS Report","exportCsv":"Export","print":"Print","view":"Inspect"},"settings":{"clinicInfo":"Clinic Information","doctorInfo":"Doctor Information","userManagement":"User Management","roleManagement":"Role Templates","printers":"Printers","chargeAccounts":"Payment Accounts","chargeItems":"Charge Items","appointmentNotes":"Appointment Presets","laboratoryCatalog":"Laboratory Catalog","doctorThesaurus":"Doctor Medical Dictionary","addressBook":"Address Book","medicalThesaurus":"Global Medical Dictionary","fileTemplates":"Document Templates","programSettings":"Program Settings"},"common":{"save":"Save","new":"New","edit":"Edit","delete":"Delete","cancel":"Cancel","confirm":"Confirm","search":"Search","print":"Print","export":"Export","home":"Home","back":"Return","showAll":"Show All","active":"Active","inactive":"Inactive","noPermission":"Access not permitted","noRecords":"No records found","unsavedConfirm":"You have unsaved work. Switch clinic and clear active patient/queue context?"}}};
+  window.__CNS_LOCALES__ = {"zh-Hant":{"app":{"name":"CN Solutions","subtitle":"綜合診所管理及電子病歷系統","version":"版本 2.0.0","compatibilityNotice":"CN Solutions 支援現代桌面及平板瀏覽器（建議解像度 1366×768 或以上），全程強制 HTTPS 加密連線。","statusHealthy":"系統正常 · HTTPS 安全保護"},"auth":{"username":"用戶名","password":"密 碼","forgotPassword":"忘記密碼","login":"登 錄","mfaTitle":"多重身份驗證 (MFA)","mfaPrompt":"請輸入驗證器應用程式 (TOTP) 或短訊一次性密碼","mfaCode":"一次性密碼","verify":"驗證並登入","changePassword":"更改密碼","oldPassword":"現有密碼","newPassword":"新密碼","logout":"退出","demoAccounts":"測試帳戶"},"nav":{"clinic":"診所","doctor":"醫生","allDoctors":"全部醫生 (ALL)","language":"語言","notifications":"消息列表","help":"快捷鍵及系統說明","close":"關閉","more":"更多","home":"首頁"},"modules":{"appointments":"預約資料","consultations":"診症","pharmacy":"藥庫資料","reports":"報告","patients":"病人資料","expenses":"支出資料","warehouse":"倉庫資料","settings":"管理設定"},"dashboard":{"todayQueue":"今日排隊","waiting":"等候中","consulting":"診症中","postConsult":"待取藥／收費","completed":"已完成","notifications":"消息列表","lowStock":"低庫存警報","procurement":"採購建議","viewInventory":"查看藥庫 →","noMessages":"暫無數據","consultationGatedNotice":"此帳戶沒有直接讀取醫療記錄權限，請以醫生帳戶登入或由等候隊列進入。"},"appointments":{"tab1":"等候中","tab2":"今天預約","tab3":"預約日誌","tab4":"每周一覽表","tab5":"新病人資料","tab6":"預先批核","tab7":"語音訊息","tab8":"公眾假期","tab9":"召回","tab10":"化驗","tab11":"預約提醒","findPatient":"尋找病人","searchPlaceholder":"身份證號/其他證件編號/病人編號/英文名稱/中文名稱/無線電話/電話","patientCode":"病人編號","docNumber":"證件號","otherDocNumber":"其他證件號","ehrssId":"電子健康紀錄編號","insuranceNo":"保險單號","remark":"備註","mobile":"無線電話 (M)","tel":"電話 (T)","dob":"出生日期","name":"姓名","date":"日期","time":"時間","duration":"所需時間","voucherNo":"保險券號碼","memo":"備忘","completionFilter":"病人完成狀態","incompletePatients":"未完成病人","completedPatients":"已完成病人","patientCount":"個病人","queueNo":"隊列編號","source":"來源","apptTime":"預約時間","arrivalTime":"到達時間","status":"狀態","tasks":"待辦工序","useModernView":"使用新版","today":"今天","prevDay":"前一天","nextDay":"後一天","weekdays":["一","二","三","四","五","六","日"],"estimatedWait":"預計等候"},"patients":{"totalPatients":"病人資料總數","lastPatientCode":"最後使用病人編號","modifiedDate":"修改日期","advancedSearch":"高級搜索","reset":"重置","search":"搜索","newPatient":"新增病人","sectionBasic":"1. 基本資料","sectionOther":"2. 其他資料（地址、介紹人及關聯病人）","sectionEmergency":"3. 緊急聯絡人","sectionConsent":"4. 推廣訊息同意","sectionInsurance":"5. 保險資料","englishName":"英文名稱","chineseName":"中文名稱","gender":"性別","genderFemale":"女性","genderMale":"男性","genderUnknown":"不明性別","salutation":"稱呼","docType":"證件類型","email":"電郵","occupation":"職業","category":"類別","bloodType":"血型","residentialAddress":"住宅地址","officeAddress":"辦公室地址","referrerCategory":"介紹人類別","referrer":"介紹人","primaryDoctor":"負責醫生","familyHistory":"家族歷史","relatedPatients":"關聯病人","relationship":"與病人關係","acceptMarketing":"接受推廣及健康資訊訊息","insurer":"保險公司","policyNo":"保單編號","memberNo":"會員編號","insuranceRemark":"保險備註","setDefault":"預設","age":"年齡","registeredAt":"註冊時間"},"consultation":{"worklist":"診症工作清單","medicalHistory":"病歷紀錄及過往版本","allergies":"藥物及過敏紀錄","healthData":"健康數據 (生命表徵)","presentingComplaint":"主訴 (Presenting Complaint)","examination":"臨床檢查 (Examination)","assessment":"評估及診斷 (Assessment / HKCTT)","plan":"治療計劃 (Treatment Plan)","prescription":"處方藥物 (Prescription)","labOrder":"化驗申請 (Laboratory)","documents":"醫療證明書／轉介信","billing":"診金及收費項目","saveDraft":"儲存草稿","finalize":"完成並鎖定病歷","amend":"授權修訂病歷","amendReason":"修訂原因（必填）","versionHistory":"版本紀錄"},"inventory":{"drugName":"藥物名稱","itemName":"貨品名稱","strength":"強度","unit":"單位","stockOnHand":"存量","reorderLevel":"訂購水平","unitCost":"單位成本","unitPrice":"單位售價","totalPrice":"總售價","totalCost":"總成本","ddFlag":"危險藥物 (DD)","includeInactive":"包括停用項目","stockIn":"入貨","stockOut":"出貨","stockInHistory":"入貨紀錄","stockOutHistory":"出貨紀錄","ddRegister":"顯示危險藥物登記冊","reorderFilter":"顯示訂貨清單","itemLabel":"貨品標籤","dispense":"配藥核發 (FEFO)"},"expenses":{"expensesTab":"支出帳 (X)","payableTab":"應付帳 (U)","payee":"收款人","category":"種類","paymentMethod":"支付方式","amount":"金額","entryDate":"輸入日期","settledDate":"成交日期","settled":"已成交","unsettledOnly":"未成交","showMonth":"顯示月份"},"reports":{"tab1":"診所每日報告","tab2":"診所每月報告","tab3":"診所自訂時段報告","tab4":"醫生每日報告","tab5":"醫生每月報告","tab6":"醫生自訂時段報告","tab7":"管理人員報告","tab8":"審查記錄報告","tab9":"POS機報告","exportCsv":"匯出","print":"列印","view":"檢視"},"settings":{"clinicInfo":"診所資料","doctorInfo":"醫生資料","userManagement":"用戶管理","roleManagement":"權限模板管理","printers":"印表機","chargeAccounts":"收費帳戶","chargeItems":"收費項目","appointmentNotes":"預約備註","laboratoryCatalog":"化驗目錄","doctorThesaurus":"醫生醫學詞庫","addressBook":"通訊錄","medicalThesaurus":"醫學詞庫","fileTemplates":"文件範本","programSettings":"程式設定","operationalIntegrity":"數據完整性及安全監控"},"common":{"save":"存檔","new":"新增","edit":"編輯","delete":"刪除","cancel":"取消","confirm":"確認","search":"搜索","print":"列印","export":"匯出","home":"首頁","back":"返回","showAll":"顯示所有","active":"活躍","inactive":"停用","noPermission":"沒有存取權限","noRecords":"暫無記錄","unsavedConfirm":"尚有未儲存更改，確定切換診所並清除目前選取狀態？"}},"zh-Hans":{"app":{"name":"CN Solutions","subtitle":"综合诊所管理及电子病历系统","version":"版本 2.0.0","compatibilityNotice":"CN Solutions 支持现代桌面及平板浏览器（建议分辨率 1366×768 或以上），全程强制 HTTPS 加密连接。","statusHealthy":"系统正常 · HTTPS 安全保护"},"auth":{"username":"用户名","password":"密 码","forgotPassword":"忘记密码","login":"登 录","mfaTitle":"多重身份验证 (MFA)","mfaPrompt":"请输入验证器应用程序 (TOTP) 或短信一次性密码","mfaCode":"一次性密码","verify":"验证并登录","changePassword":"更改密码","oldPassword":"现有密码","newPassword":"新密码","logout":"退出","demoAccounts":"测试账户"},"nav":{"clinic":"诊所","doctor":"医生","allDoctors":"全部医生 (ALL)","language":"语言","notifications":"消息列表","help":"快捷键及系统说明","close":"关闭","more":"更多","home":"首页"},"modules":{"appointments":"预约资料","consultations":"诊症","pharmacy":"药库资料","reports":"报告","patients":"病人资料","expenses":"支出资料","warehouse":"仓库资料","settings":"管理设定"},"dashboard":{"todayQueue":"今日排队","waiting":"等候中","consulting":"诊症中","postConsult":"待取药／收费","completed":"已完成","notifications":"消息列表","lowStock":"低库存警报","procurement":"采购建议","viewInventory":"查看药库 →","noMessages":"暂无数据","consultationGatedNotice":"此账户没有直接读取医疗记录权限，请以医生账户登录或由等候队列进入。"},"appointments":{"tab1":"等候中","tab2":"今天预约","tab3":"预约日志","tab4":"每周一览表","tab5":"新病人资料","tab6":"预先批核","tab7":"语音讯息","tab8":"公众假期","tab9":"召回","tab10":"化验","tab11":"预约提醒","findPatient":"寻找病人","searchPlaceholder":"身份证号/其他证件编号/病人编号/英文名称/中文名称/无线电话/电话","patientCode":"病人编号","docNumber":"证件号","otherDocNumber":"其他证件号","ehrssId":"电子健康纪录编号","insuranceNo":"保险单号","remark":"备注","mobile":"无线电话 (M)","tel":"电话 (T)","dob":"出生日期","name":"姓名","date":"日期","time":"时间","duration":"所需时间","voucherNo":"保险券号码","memo":"备忘","completionFilter":"病人完成状态","incompletePatients":"未完成病人","completedPatients":"已完成病人","patientCount":"个病人","queueNo":"队列编号","source":"来源","apptTime":"预约时间","arrivalTime":"到达时间","status":"状态","tasks":"待办工序","useModernView":"使用新版","today":"今天","prevDay":"前一天","nextDay":"后一天","weekdays":["一","二","三","四","五","六","日"],"estimatedWait":"预计等候"},"patients":{"totalPatients":"病人资料总数","lastPatientCode":"最后使用病人编号","modifiedDate":"修改日期","advancedSearch":"高级搜索","reset":"重置","search":"搜索","newPatient":"新增病人","sectionBasic":"1. 基本资料","sectionOther":"2. 其他资料（地址、介绍人及关联病人）","sectionEmergency":"3. 紧急联络人","sectionConsent":"4. 推广讯息同意","sectionInsurance":"5. 保险资料","englishName":"英文名称","chineseName":"中文名称","gender":"性别","genderFemale":"女性","genderMale":"男性","genderUnknown":"不明性别","salutation":"称呼","docType":"证件类型","email":"电邮","occupation":"职业","category":"类别","bloodType":"血型","residentialAddress":"住宅地址","officeAddress":"办公室地址","referrerCategory":"介绍人类别","referrer":"介绍人","primaryDoctor":"负责医生","familyHistory":"家族历史","relatedPatients":"关联病人","relationship":"与病人关系","acceptMarketing":"接受推广及健康资讯讯息","insurer":"保险公司","policyNo":"保单编号","memberNo":"会员编号","insuranceRemark":"保险备注","setDefault":"预设","age":"年龄","registeredAt":"注册时间"},"consultation":{"worklist":"诊症工作清单","medicalHistory":"病历纪录及过往版本","allergies":"药物及过敏纪录","healthData":"健康数据 (生命体征)","presentingComplaint":"主诉 (Presenting Complaint)","examination":"临床检查 (Examination)","assessment":"评估及诊断 (Assessment / HKCTT)","plan":"治疗计划 (Treatment Plan)","prescription":"处方药物 (Prescription)","labOrder":"化验申请 (Laboratory)","documents":"医疗证明书／转介信","billing":"诊金及收费项目","saveDraft":"保存草稿","finalize":"完成并锁定病历","amend":"授权修订病历","amendReason":"修订原因（必填）","versionHistory":"版本纪录"},"inventory":{"drugName":"药物名称","itemName":"货品名称","strength":"强度","unit":"单位","stockOnHand":"存量","reorderLevel":"订购水平","unitCost":"单位成本","unitPrice":"单位售价","totalPrice":"总售价","totalCost":"总成本","ddFlag":"危险药物 (DD)","includeInactive":"包括停用项目","stockIn":"入货","stockOut":"出货","stockInHistory":"入货纪录","stockOutHistory":"出货纪录","ddRegister":"显示危险药物登记册","reorderFilter":"显示订货清单","itemLabel":"货品标签","dispense":"配药核发 (FEFO)"},"expenses":{"expensesTab":"支出帐 (X)","payableTab":"应付帐 (U)","payee":"收款人","category":"种类","paymentMethod":"支付方式","amount":"金额","entryDate":"输入日期","settledDate":"成交日期","settled":"已成交","unsettledOnly":"未成交","showMonth":"显示月份"},"reports":{"tab1":"诊所每日报告","tab2":"诊所每月报告","tab3":"诊所自订时段报告","tab4":"医生每日报告","tab5":"医生每月报告","tab6":"医生自订时段报告","tab7":"管理人员报告","tab8":"审查记录报告","tab9":"POS机报告","exportCsv":"汇出","print":"打印","view":"检视"},"settings":{"clinicInfo":"诊所资料","doctorInfo":"医生资料","userManagement":"用户管理","roleManagement":"权限模板管理","printers":"打印机","chargeAccounts":"收费账户","chargeItems":"收费项目","appointmentNotes":"预约备注","laboratoryCatalog":"化验目录","doctorThesaurus":"医生医学词库","addressBook":"通讯录","medicalThesaurus":"医学词库","fileTemplates":"文件范本","programSettings":"程式设定","operationalIntegrity":"数据完整性及安全监控"},"common":{"save":"存档","new":"新增","edit":"编辑","delete":"删除","cancel":"取消","confirm":"确认","search":"搜索","print":"打印","export":"汇出","home":"首页","back":"返回","showAll":"显示所有","active":"活跃","inactive":"停用","noPermission":"没有访问权限","noRecords":"暂无记录","unsavedConfirm":"尚有未保存更改，确定切换诊所并清除当前选取状态？"}},"en":{"app":{"name":"CN Solutions","subtitle":"Clinic Management & Electronic Medical Record Platform","version":"Version 2.0.0","compatibilityNotice":"CN Solutions is optimized for modern desktop and tablet browsers (recommended >= 1366×768) over HTTPS-only transport.","statusHealthy":"System Healthy · HTTPS Protected"},"auth":{"username":"Username","password":"Password","forgotPassword":"Forgot Password","login":"Log In","mfaTitle":"Multi-Factor Authentication (MFA)","mfaPrompt":"Enter your authenticator app (TOTP) or SMS one-time passcode","mfaCode":"One-Time Code","verify":"Verify & Sign In","changePassword":"Change Password","oldPassword":"Current Password","newPassword":"New Password","logout":"Sign Out","demoAccounts":"Demo Accounts"},"nav":{"clinic":"Clinic","doctor":"Doctor","allDoctors":"All Doctors (ALL)","language":"Language","notifications":"Notifications","help":"Keyboard Shortcuts & Help","close":"Close","more":"More","home":"Home"},"modules":{"appointments":"Appointments","consultations":"Consultation","pharmacy":"Pharmacy","reports":"Reports","patients":"Patients","expenses":"Expenses","warehouse":"Warehouse","settings":"Administration"},"dashboard":{"todayQueue":"Today's Queue","waiting":"Waiting","consulting":"Consulting","postConsult":"Post-Consult / Billing","completed":"Completed","notifications":"Notifications","lowStock":"Low Stock Alerts","procurement":"Procurement","viewInventory":"View Inventory →","noMessages":"No messages","consultationGatedNotice":"Medical record access is restricted for this account. Sign in as an authorized clinician or dispatch from the queue."},"appointments":{"tab1":"Current Queue","tab2":"Today's Appointments","tab3":"Appointment Log","tab4":"Weekly Calendar","tab5":"New Patient","tab6":"Preapproval","tab7":"Voice Messages","tab8":"Public Holidays","tab9":"Patient Recall","tab10":"Laboratory","tab11":"Reminders","findPatient":"Find Patient","searchPlaceholder":"HKID / Other ID / Patient Code / English Name / Chinese Name / Mobile / Tel","patientCode":"Patient Code","docNumber":"Document ID","otherDocNumber":"Other Document ID","ehrssId":"eHRSS ID","insuranceNo":"Policy No.","remark":"Remarks","mobile":"Mobile (M)","tel":"Telephone (T)","dob":"Date of Birth","name":"Patient Name","date":"Date","time":"Time","duration":"Duration","voucherNo":"Voucher No.","memo":"Memo","completionFilter":"Completion Status","incompletePatients":"Incomplete Patients","completedPatients":"Completed Patients","patientCount":"patients","queueNo":"Queue #","source":"Source","apptTime":"Appt Time","arrivalTime":"Arrived At","status":"Status","tasks":"Tasks","useModernView":"Enhanced View","today":"Today","prevDay":"Prev Day","nextDay":"Next Day","weekdays":["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],"estimatedWait":"Est. Wait"},"patients":{"totalPatients":"Total Patients","lastPatientCode":"Last Patient Code","modifiedDate":"Last Modified","advancedSearch":"Advanced Search","reset":"Reset","search":"Search","newPatient":"New Patient","sectionBasic":"1. Core Demographics","sectionOther":"2. Addresses, Referral & Linked Patients","sectionEmergency":"3. Emergency Contact","sectionConsent":"4. Marketing Consent","sectionInsurance":"5. Insurance Policies","englishName":"English Name","chineseName":"Chinese Name","gender":"Gender","genderFemale":"Female","genderMale":"Male","genderUnknown":"Unknown","salutation":"Salutation","docType":"ID Type","email":"Email","occupation":"Occupation","category":"Category","bloodType":"Blood Type","residentialAddress":"Residential Address","officeAddress":"Office Address","referrerCategory":"Referrer Type","referrer":"Referrer","primaryDoctor":"Primary Doctor","familyHistory":"Family History","relatedPatients":"Linked Patients","relationship":"Relationship","acceptMarketing":"Accept clinic communications & health updates","insurer":"Insurer","policyNo":"Policy No.","memberNo":"Member No.","insuranceRemark":"Remarks","setDefault":"Default","age":"Age","registeredAt":"Registered"},"consultation":{"worklist":"Consultation Worklist","medicalHistory":"Medical History & Versions","allergies":"Recorded Allergies","healthData":"Health Data (Vitals)","presentingComplaint":"Presenting Complaint","examination":"Clinical Examination","assessment":"Assessment / Diagnosis (HKCTT)","plan":"Treatment Plan","prescription":"Prescription","labOrder":"Laboratory Orders","documents":"Certificates & Letters","billing":"Consultation & Service Charges","saveDraft":"Save Draft","finalize":"Finalize & Lock Record","amend":"Authorized Amendment","amendReason":"Amendment Reason (Required)","versionHistory":"Version History"},"inventory":{"drugName":"Drug Name","itemName":"Item Name","strength":"Strength","unit":"Unit","stockOnHand":"Stock on Hand","reorderLevel":"Reorder Level","unitCost":"Unit Cost","unitPrice":"Unit Selling Price","totalPrice":"Total Selling Value","totalCost":"Total Cost","ddFlag":"Dangerous Drug (DD)","includeInactive":"Include Inactive","stockIn":"Stock In","stockOut":"Stock Out","stockInHistory":"Stock-In History","stockOutHistory":"Stock-Out History","ddRegister":"Dangerous Drugs Register","reorderFilter":"Show Reorder List","itemLabel":"Item Label","dispense":"Dispense (FEFO)"},"expenses":{"expensesTab":"Expenses Ledger (X)","payableTab":"Accounts Payable (U)","payee":"Payee","category":"Category","paymentMethod":"Payment Method","amount":"Amount","entryDate":"Entry Date","settledDate":"Settled Date","settled":"Settled","unsettledOnly":"Unsettled Only","showMonth":"Show Month"},"reports":{"tab1":"Clinic Daily","tab2":"Clinic Monthly","tab3":"Clinic Custom Range","tab4":"Doctor Daily","tab5":"Doctor Monthly","tab6":"Doctor Custom Range","tab7":"Management","tab8":"Audit Trail","tab9":"POS Report","exportCsv":"Export","print":"Print","view":"Inspect"},"settings":{"clinicInfo":"Clinic Information","doctorInfo":"Doctor Information","userManagement":"User Management","roleManagement":"Role Templates","printers":"Printers","chargeAccounts":"Payment Accounts","chargeItems":"Charge Items","appointmentNotes":"Appointment Presets","laboratoryCatalog":"Laboratory Catalog","doctorThesaurus":"Doctor Medical Dictionary","addressBook":"Address Book","medicalThesaurus":"Global Medical Dictionary","fileTemplates":"Document Templates","programSettings":"Program Settings","operationalIntegrity":"Operational Integrity & Security"},"common":{"save":"Save","new":"New","edit":"Edit","delete":"Delete","cancel":"Cancel","confirm":"Confirm","search":"Search","print":"Print","export":"Export","home":"Home","back":"Return","showAll":"Show All","active":"Active","inactive":"Inactive","noPermission":"Access not permitted","noRecords":"No records found","unsavedConfirm":"You have unsaved work. Switch clinic and clear active patient/queue context?"}}};
   // --- Module: config/modules.mjs ---
 const APP_MODULES = Object.freeze([
   {
@@ -167,7 +167,8 @@ const ROUTE_REGISTRY = Object.freeze([
   { pattern: '/ManagementSettings/AddressBook', view: 'settings', page: 'addressBook' },
   { pattern: '/ManagementSettings/MedicalThesaurus', view: 'settings', page: 'medicalThesaurus' },
   { pattern: '/ManagementSettings/FileTemplate', view: 'settings', page: 'fileTemplates' },
-  { pattern: '/ManagementSettings/ProgramSettings', view: 'settings', page: 'programSettings' }
+  { pattern: '/ManagementSettings/ProgramSettings', view: 'settings', page: 'programSettings' },
+  { pattern: '/ManagementSettings/OperationalIntegrity', view: 'settings', page: 'operationalIntegrity' }
 ]);
 
 function resolveHashRoute(rawHash) {
@@ -221,6 +222,70 @@ function dispatchScopedShortcut(event, scopeStack, shortcutsEnabled = true) {
   return false;
 }
 
+  // --- Module: composables/usePatientContext.mjs ---
+// Section 26: Patient Context Consistency Guard
+// Discards stale asynchronous responses if the clinician switches from Patient A to Patient B mid-flight.
+
+class PatientContextGuard {
+  constructor() {
+    this.activePatientId = null;
+    this.generation = 0;
+    this.abortController = null;
+  }
+
+  switchPatient(nextPatientId) {
+    if (this.abortController) {
+      try { this.abortController.abort(); } catch {}
+    }
+    this.activePatientId = nextPatientId || null;
+    this.generation += 1;
+    this.abortController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    return {
+      patientId: this.activePatientId,
+      generation: this.generation,
+      signal: this.abortController?.signal
+    };
+  }
+
+  isCurrent(ticket) {
+    return Boolean(ticket && ticket.generation === this.generation && ticket.patientId === this.activePatientId);
+  }
+}
+
+function computeVirtualWindow(items = [], { scrollTop = 0, rowHeight = 40, viewportHeight = 480, overscan = 5 } = {}) {
+  const total = items.length;
+  const startIndex = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
+  const visibleCount = Math.ceil(viewportHeight / rowHeight) + overscan * 2;
+  const endIndex = Math.min(total, startIndex + visibleCount);
+  return {
+    visibleItems: items.slice(startIndex, endIndex),
+    startIndex,
+    endIndex,
+    topPaddingPx: startIndex * rowHeight,
+    bottomPaddingPx: Math.max(0, (total - endIndex) * rowHeight),
+    totalHeightPx: total * rowHeight
+  };
+}
+
+function createDebouncer(fn, delayMs = 1500) {
+  let timer = null;
+  return {
+    schedule(...args) {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        fn(...args);
+      }, delayMs);
+    },
+    cancel() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+  };
+}
+
   // --- Module: stores/clinicContext.mjs ---
 function createClinicContextState(availableClinics = [], availableDoctors = []) {
   const defaultClinic = availableClinics.find((c) => c.code === 'PH303A') || availableClinics[0] || null;
@@ -263,7 +328,7 @@ class CnsApiClient {
     this.csrfToken = token || '';
   }
 
-  async request(path, { method = 'GET', body = undefined, idempotencyKey = undefined } = {}) {
+  async request(path, { method = 'GET', body = undefined, idempotencyKey = undefined, signal = undefined } = {}) {
     const headers = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (this.csrfToken && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method)) {
@@ -277,6 +342,7 @@ class CnsApiClient {
       method,
       headers,
       credentials: 'same-origin',
+      signal,
       body: body !== undefined ? JSON.stringify(body) : undefined
     });
 
@@ -328,6 +394,7 @@ class CnsApiClient {
 
 
 
+
 function esc(v) {
   return String(v ?? '')
     .replace(/&/g, '&amp;')
@@ -358,6 +425,7 @@ function todayStr() {
 
 function mountCnsApp(rootEl, locales) {
   const api = new CnsApiClient();
+  const patientGuard = new PatientContextGuard();
 
   const state = {
     locale: 'zh-Hant',
@@ -396,7 +464,10 @@ function mountCnsApp(rootEl, locales) {
     selectedReportKey: 'detailed-revenue',
     reportResult: null,
     auditLogs: [],
-    adminBundle: null
+    adminBundle: null,
+    autosaveState: 'SAVED', // SAVED | SAVING | DIRTY | INTERRUPTED | CONFLICT
+    draftRevision: 0,
+    systemIntegrity: null
   };
 
   function t(keyPath) {
@@ -574,6 +645,9 @@ function mountCnsApp(rootEl, locales) {
         }
       } else if (v === 'settings') {
         state.adminBundle = await api.request(`/api/v1/settings?clinicId=${cid}`);
+        if (state.route.page === 'operationalIntegrity') {
+          state.systemIntegrity = await api.request('/api/v1/system/integrity');
+        }
       }
     } catch (err) {
       showToast(err.message, true);
@@ -1125,6 +1199,7 @@ function mountCnsApp(rootEl, locales) {
                 <th>${esc(t('appointments.arrivalTime'))}</th>
                 <th>${esc(t('appointments.voucherNo'))}</th>
                 <th>${esc(t('appointments.status'))}</th>
+                <th>${esc(t('appointments.estimatedWait'))}</th>
                 <th>${esc(t('appointments.tasks'))}</th>
               </tr>
             </thead>
@@ -1141,10 +1216,11 @@ function mountCnsApp(rootEl, locales) {
                   <td>${esc((q.arrivedAt || '').slice(11, 16))}</td>
                   <td>${esc(q.voucherNumber || '-')}</td>
                   <td><span class="cns-pill cns-pill-info">${esc(q.status)}</span></td>
+                  <td style="font-size:11.5px;">${esc(q.estimatedWaitRange || '—')}</td>
                   <td style="font-size:11.5px;">
                     Bill:${esc(q.billingStatus)} · Rx:${esc(q.dispensingStatus)} · Lab:${esc(q.laboratoryStatus)}
                   </td>
-                </tr>`).join('') : `<tr><td colspan="11" style="text-align:center;color:var(--cns-muted);">${esc(t('common.noRecords'))}</td></tr>`}
+                </tr>`).join('') : `<tr><td colspan="12" style="text-align:center;color:var(--cns-muted);">${esc(t('common.noRecords'))}</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -1156,6 +1232,7 @@ function mountCnsApp(rootEl, locales) {
             <button type="button" class="cns-btn cns-btn-primary" data-action="queue-checkin">排隊登記 <span class="cns-keycap">Q</span></button>
             <button type="button" class="cns-btn" data-action="queue-call" ${!selQ ? 'disabled' : ''}>叫號 Call</button>
             <button type="button" class="cns-btn" data-action="book-appointment">預約 <span class="cns-keycap">A</span></button>
+            <button type="button" class="cns-btn" data-action="recommend-slots">智能時段建議</button>
             <button type="button" class="cns-btn" data-action="queue-edit-memo" ${!selQ ? 'disabled' : ''}>備註 <span class="cns-keycap">R</span></button>
             <button type="button" class="cns-btn cns-btn-primary" data-action="queue-complete" ${!selQ ? 'disabled' : ''}>完成 <span class="cns-keycap">I</span></button>
             <button type="button" class="cns-btn" data-action="queue-duration" ${!selQ ? 'disabled' : ''}>設定需時 <span class="cns-keycap">O</span></button>
@@ -1489,7 +1566,12 @@ function mountCnsApp(rootEl, locales) {
 
           <!-- Center: Clinical Documentation -->
           <form id="cns-consultation-form" class="cns-card">
-            <h3 class="cns-card-title"><span>Clinical Encounter Documentation</span></h3>
+            <h3 class="cns-card-title">
+              <span>Clinical Encounter Documentation</span>
+              <span id="cns-autosave-pill" class="cns-pill ${state.autosaveState === 'SAVED' ? 'cns-pill-ok' : (state.autosaveState === 'CONFLICT' || state.autosaveState === 'INTERRUPTED' ? 'cns-pill-danger' : 'cns-pill-warn')}">
+                ● ${state.autosaveState === 'SAVED' ? 'Saved' : state.autosaveState === 'SAVING' ? 'Saving…' : state.autosaveState === 'DIRTY' ? 'Not saved' : state.autosaveState === 'CONFLICT' ? 'Version conflict' : 'Connection interrupted'}
+              </span>
+            </h3>
             ${c ? `
               <div style="display:flex;flex-direction:column;gap:10px;">
                 <div class="cns-field">
@@ -1660,7 +1742,8 @@ function mountCnsApp(rootEl, locales) {
               <button type="button" class="cns-btn cns-btn-primary" data-action="inv-stock-in" data-domain="${domain}">${esc(t('inventory.stockIn'))} <span class="cns-keycap">I</span></button>
               <button type="button" class="cns-btn" data-action="inv-stock-out" data-domain="${domain}">${esc(t('inventory.stockOut'))} <span class="cns-keycap">O</span></button>
               ${isPharmacy
-                ? `<button type="button" class="cns-btn" data-action="inv-dd-register">${esc(t('inventory.ddRegister'))} <span class="cns-keycap">W</span></button>`
+                ? `<button type="button" class="cns-btn" data-action="inv-dd-register">${esc(t('inventory.ddRegister'))} <span class="cns-keycap">W</span></button>
+              <button type="button" class="cns-btn" data-action="inv-forecast">預測補貨及對帳 Forecast</button>`
                 : `<button type="button" class="cns-btn" data-action="inv-reorder-toggle">${esc(t('inventory.reorderFilter'))} <span class="cns-keycap">W</span></button>`}
               <button type="button" class="cns-btn" data-action="inv-history-out" data-domain="${domain}">${esc(t('inventory.stockOutHistory'))} <span class="cns-keycap">S</span></button>
               <button type="button" class="cns-btn" data-action="print-page">列印 <span class="cns-keycap">P</span></button>
@@ -1740,6 +1823,7 @@ function mountCnsApp(rootEl, locales) {
           ${res ? `
             <h3 class="cns-card-title">
               <span>${esc(res.report?.code || '')} — ${esc(state.locale === 'en' ? res.report?.nameEn : res.report?.nameZh)} (${esc(res.fromDate)} → ${esc(res.toDate)})</span>
+              <span class="cns-pill cns-pill-info">${esc(res.freshnessLabel || '')}</span>
             </h3>
             <div class="cns-table-wrap">
               <table class="cns-table">
@@ -2036,7 +2120,8 @@ function mountCnsApp(rootEl, locales) {
       { key: 'addressBook', label: t('settings.addressBook'), hash: '#/ManagementSettings/AddressBook' },
       { key: 'medicalThesaurus', label: t('settings.medicalThesaurus'), hash: '#/ManagementSettings/MedicalThesaurus' },
       { key: 'fileTemplates', label: t('settings.fileTemplates'), hash: '#/ManagementSettings/FileTemplate' },
-      { key: 'programSettings', label: t('settings.programSettings'), hash: '#/ManagementSettings/ProgramSettings' }
+      { key: 'programSettings', label: t('settings.programSettings'), hash: '#/ManagementSettings/ProgramSettings' },
+      { key: 'operationalIntegrity', label: t('settings.operationalIntegrity'), hash: '#/ManagementSettings/OperationalIntegrity' }
     ];
 
     let content = '';
@@ -2193,6 +2278,39 @@ function mountCnsApp(rootEl, locales) {
             ${(b.documentTemplates || []).map((dt) => `<tr><td><strong>${esc(dt.name)}</strong></td><td>${esc(dt.category)}</td><td>${esc(dt.title)}</td><td>${esc(dt.printerName)}</td><td>${esc(dt.docType)}</td></tr>`).join('')}
           </tbody>
         </table>`;
+    } else if (page === 'operationalIntegrity') {
+      const si = state.systemIntegrity;
+      content = `
+        <h3 class="cns-card-title">
+          <span>${esc(t('settings.operationalIntegrity'))} (v2.0.0)</span>
+          <button type="button" class="cns-btn cns-btn-primary" data-action="seal-audit-batch">封存審計批次 Seal Signed Audit Batch</button>
+        </h3>
+        ${si ? `
+          <div class="cns-grid-3" style="margin-bottom:14px;">
+            <div style="padding:12px;border:1px solid var(--cns-border);border-radius:8px;">
+              <strong>15 Integrity Invariants</strong>
+              <div style="margin-top:6px;"><span class="cns-pill ${si.integrity.healthy ? 'cns-pill-ok' : 'cns-pill-danger'}">${si.integrity.passedInvariants} / ${si.integrity.totalInvariants} PASS</span></div>
+            </div>
+            <div style="padding:12px;border:1px solid var(--cns-border);border-radius:8px;">
+              <strong>Tamper-Evident Audit Chain</strong>
+              <div style="margin-top:6px;"><span class="cns-pill ${si.auditVerification.valid ? 'cns-pill-ok' : 'cns-pill-danger'}">${si.auditVerification.valid ? 'VERIFIED' : 'DISCREPANCY'} (${si.auditVerification.checkedEvents} events, ${si.auditVerification.checkedManifests} manifests)</span></div>
+            </div>
+            <div style="padding:12px;border:1px solid var(--cns-border);border-radius:8px;">
+              <strong>Median / MAD Anomaly Monitor</strong>
+              <div style="margin-top:6px;"><span class="cns-pill cns-pill-info">${esc(si.anomalies.mode)} · ${si.anomalies.alerts.length} advisory alert(s)</span></div>
+            </div>
+          </div>
+          <table class="cns-table">
+            <thead><tr><th>Invariant / Metric</th><th>Status / Classification</th><th>Details</th></tr></thead>
+            <tbody>
+              ${Object.entries(si.integrity.invariantStatus || {}).map(([id, st]) => `
+                <tr><td><code>${esc(id)}</code></td><td><span class="cns-pill ${st === 'PASS' ? 'cns-pill-ok' : 'cns-pill-danger'}">${esc(st)}</span></td><td>Automated domain & ledger invariant check</td></tr>
+              `).join('')}
+              ${(si.anomalies.findings || []).map((f) => `
+                <tr><td><code>${esc(f.metric)}</code></td><td><span class="cns-pill cns-pill-info">${esc(f.classification)}</span></td><td>Current=${f.currentValue} · Median=${f.median} · MAD=${f.mad} · Score=${f.score}</td></tr>
+              `).join('')}
+            </tbody>
+          </table>` : '<div>Loading integrity diagnostics…</div>'}`;
     } else {
       const ps = b.programSettings || {};
       const utilities = [
@@ -2446,7 +2564,10 @@ function mountCnsApp(rootEl, locales) {
 
     rootEl.querySelectorAll('[data-select-patient]').forEach((btn) => {
       btn.onclick = async () => {
-        state.clinicCtx.selectedPatient = await api.request(`/api/v1/patients/${btn.dataset.selectPatient}?clinicId=${state.clinicCtx.activeClinicId}`);
+        const ticket = patientGuard.switchPatient(btn.dataset.selectPatient);
+        const res = await api.request(`/api/v1/patients/${ticket.patientId}?clinicId=${state.clinicCtx.activeClinicId}`, { signal: ticket.signal });
+        if (!patientGuard.isCurrent(ticket)) return; // Discard stale patient context response!
+        state.clinicCtx.selectedPatient = res;
         render();
       };
     });
@@ -2588,6 +2709,47 @@ function mountCnsApp(rootEl, locales) {
         refreshCurrentViewData();
       };
     });
+
+    // Consultation debounced autosave (1.5s, never stored in browser localStorage)
+    const consultFormEl = rootEl.querySelector('#cns-consultation-form');
+    if (consultFormEl && state.activeConsultation?.status === 'DRAFT') {
+      const autosaver = createDebouncer(async () => {
+        if (!state.activeConsultation || state.activeConsultation.status !== 'DRAFT') return;
+        const fd = new FormData(consultFormEl);
+        try {
+          state.autosaveState = 'SAVING';
+          const pill = rootEl.querySelector('#cns-autosave-pill');
+          if (pill) pill.textContent = '● Saving…';
+          const res = await api.request(`/api/v1/consultations/${state.activeConsultation.id}/drafts`, {
+            method: 'POST',
+            body: {
+              ...Object.fromEntries(fd.entries()),
+              expectedDraftRevision: state.activeConsultation.latestDraftRevision || 0
+            }
+          });
+          state.activeConsultation.latestDraftRevision = res.draftRevision;
+          state.autosaveState = 'SAVED';
+          if (pill) { pill.textContent = '● Saved'; pill.className = 'cns-pill cns-pill-ok'; }
+        } catch (err) {
+          state.autosaveState = err.code === 'OPTIMISTIC_LOCK_CONFLICT' ? 'CONFLICT' : 'INTERRUPTED';
+          const pill = rootEl.querySelector('#cns-autosave-pill');
+          if (pill) {
+            pill.textContent = state.autosaveState === 'CONFLICT' ? '● Version conflict' : '● Connection interrupted';
+            pill.className = 'cns-pill cns-pill-danger';
+          }
+        }
+      }, 1500);
+
+      consultFormEl.querySelectorAll('textarea').forEach((ta) => {
+        ta.oninput = () => {
+          state.autosaveState = 'DIRTY';
+          state.clinicCtx.hasUnsavedWork = true;
+          const pill = rootEl.querySelector('#cns-autosave-pill');
+          if (pill) { pill.textContent = '● Not saved'; pill.className = 'cns-pill cns-pill-warn'; }
+          autosaver.schedule();
+        };
+      });
+    }
 
     // Consultation selection & start
     rootEl.querySelectorAll('[data-select-consult]').forEach((el) => {
@@ -3179,6 +3341,49 @@ function mountCnsApp(rootEl, locales) {
           await api.request(`/api/v1/patients/${state.editingPatient.id}/recalls`, { method: 'POST', body: { clinicId: cid, recallDate: todayStr(), note } });
           showToast('Recall scheduled.');
         }
+      } else if (act === 'recommend-slots') {
+        const bf = rootEl.querySelector('#cns-frontdesk-booking-form');
+        const fd = bf ? new FormData(bf) : new FormData();
+        const docId = fd.get('doctorId') || state.clinicCtx.availableDoctors[0]?.id;
+        const dt = fd.get('date') || state.selectedDate;
+        const dur = fd.get('durationMinutes') || 15;
+        const pref = fd.get('time') || '10:00';
+        const rec = await api.request(`/api/v1/appointments/recommend-slots?clinicId=${cid}&doctorId=${docId}&date=${dt}&durationMinutes=${dur}&preferredTime=${pref}`);
+        state.modal = {
+          title: `Bitmap Recommended Slots (${rec.bitmapBytes}-byte cache · Est. Wait: ${rec.estimatedWaitRange})`,
+          html: `
+            <table class="cns-table">
+              <thead><tr><th>Slot</th><th>Score</th><th>Fragmentation</th><th>Time Pref</th></tr></thead>
+              <tbody>
+                ${(rec.recommendations || []).map((r) => `
+                  <tr><td><strong>${esc(r.time)}</strong> (${r.durationMinutes}m)</td><td><strong>${r.score}</strong></td><td>${r.breakdown.reducedCalendarFragmentation}</td><td>${r.breakdown.patientTimePreference}</td></tr>
+                `).join('')}
+              </tbody>
+            </table>`
+        };
+        render();
+      } else if (act === 'inv-forecast') {
+        const fc = await api.request(`/api/v1/inventory/forecast?clinicId=${cid}`);
+        state.modal = {
+          title: `Predictive Stock Replenishment & Ledger Reconciliation (Reconciled: ${fc.allReconciled ? 'YES' : 'NO'})`,
+          html: `
+            <table class="cns-table">
+              <thead><tr><th>Item</th><th>Avail</th><th>30d Avg/d</th><th>Reorder Pt</th><th>Days Rem.</th><th>Rec. Order</th><th>Status</th></tr></thead>
+              <tbody>
+                ${(fc.forecasts || []).map((f) => `
+                  <tr>
+                    <td><strong>${esc(f.name)}</strong></td><td>${f.available}</td><td>${f.avgDaily30d}</td>
+                    <td>${f.reorderPoint}</td><td>${f.daysRemaining}d</td><td>${f.recommendedOrderQty}</td>
+                    <td><span class="cns-pill ${f.status === 'NORMAL' ? 'cns-pill-ok' : (f.status === 'CRITICAL' ? 'cns-pill-danger' : 'cns-pill-warn')}">${esc(f.status)}</span></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`
+        };
+        render();
+      } else if (act === 'seal-audit-batch') {
+        const out = await api.request('/api/v1/audit-logs/seal-batch', { method: 'POST', body: {} });
+        showToast(out.sealed ? `Sealed signed audit manifest #${out.manifest.batchSequence}` : 'All audit events are already sealed.');
+        refreshCurrentViewData();
       } else if (act === 'print-page') {
         window.print();
       }

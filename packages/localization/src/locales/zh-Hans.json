@@ -2,7 +2,7 @@
   "app": {
     "name": "CN Solutions",
     "subtitle": "综合诊所管理及电子病历系统",
-    "version": "版本 1.0.0",
+    "version": "版本 2.0.0",
     "compatibilityNotice": "CN Solutions 支持现代桌面及平板浏览器（建议分辨率 1366×768 或以上），全程强制 HTTPS 加密连接。",
     "statusHealthy": "系统正常 · HTTPS 安全保护"
   },
@@ -106,7 +106,8 @@
       "五",
       "六",
       "日"
-    ]
+    ],
+    "estimatedWait": "预计等候"
   },
   "patients": {
     "totalPatients": "病人资料总数",
@@ -232,7 +233,8 @@
     "addressBook": "通讯录",
     "medicalThesaurus": "医学词库",
     "fileTemplates": "文件范本",
-    "programSettings": "程式设定"
+    "programSettings": "程式设定",
+    "operationalIntegrity": "数据完整性及安全监控"
   },
   "common": {
     "save": "存档",

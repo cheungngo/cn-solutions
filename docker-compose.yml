@@ -1,89 +1,139 @@
 version: "3.9"
 
+# Section 21: Network & Infrastructure Isolation (5 Distinct Security Zones)
 services:
   reverse-proxy:
     image: nginx:1.27-alpine
     container_name: cns-nginx
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
     ports:
       - "443:443"
       - "80:80"
     volumes:
       - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./apps/web/dist:/usr/share/nginx/html:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
     depends_on:
       - api
     networks:
-      - cns_edge
-      - cns_internal
+      - workstation_edge
+      - application_zone
 
   api:
     build:
       context: .
       dockerfile: infrastructure/docker/api.Dockerfile
     container_name: cns-api
+    user: "node"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
     environment:
       CNS_ENV: production
+      CNS_ALLOW_DEMO_FIXTURES: "false"
       CNS_HOST: 0.0.0.0
       CNS_PORT: 3000
-      DATABASE_URL: postgresql://cns_app:${POSTGRES_PASSWORD:-cns_dev_secret}@postgres:5432/cn_solutions?schema=public
-      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://cns_app:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/cn_solutions?schema=public
+      CNS_KEK_HEX: ${CNS_KEK_HEX:?CNS_KEK_HEX required}
+      CNS_AUDIT_SIGNING_SECRET: ${CNS_AUDIT_SIGNING_SECRET:?CNS_AUDIT_SIGNING_SECRET required}
       CNS_COOKIE_SECURE: "true"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 512M
     depends_on:
       - postgres
-      - redis
     networks:
-      - cns_internal
-
-  web:
-    build:
-      context: .
-      dockerfile: infrastructure/docker/web.Dockerfile
-    container_name: cns-web
-    networks:
-      - cns_internal
+      - application_zone
+      - database_zone
+      - monitoring_zone
 
   worker:
     build:
       context: .
       dockerfile: infrastructure/docker/worker.Dockerfile
     container_name: cns-worker
+    user: "node"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
     environment:
-      DATABASE_URL: postgresql://cns_app:${POSTGRES_PASSWORD:-cns_dev_secret}@postgres:5432/cn_solutions?schema=public
-      REDIS_URL: redis://redis:6379/0
+      CNS_ENV: production
+      CNS_ALLOW_DEMO_FIXTURES: "false"
+      DATABASE_URL: postgresql://cns_app:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}@postgres:5432/cn_solutions?schema=public
+      CNS_KEK_HEX: ${CNS_KEK_HEX:?CNS_KEK_HEX required}
+      CNS_AUDIT_SIGNING_SECRET: ${CNS_AUDIT_SIGNING_SECRET:?CNS_AUDIT_SIGNING_SECRET required}
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 384M
     depends_on:
       - postgres
-      - redis
     networks:
-      - cns_internal
+      - application_zone
+      - database_zone
+      - monitoring_zone
+      - backup_recovery_zone
 
   postgres:
     image: postgres:16-alpine
     container_name: cns-postgres
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "archive_mode=on"
+      - "-c"
+      - "archive_timeout=60"
+      - "-c"
+      - "archive_command=cp %p /var/lib/postgresql/wal_archive/%f"
     environment:
       POSTGRES_DB: cn_solutions
       POSTGRES_USER: cns_app
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cns_dev_secret}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
     volumes:
       - cns_pgdata:/var/lib/postgresql/data
+      - cns_wal_archive:/var/lib/postgresql/wal_archive
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1024M
     networks:
-      - cns_internal
-
-  redis:
-    image: redis:7-alpine
-    container_name: cns-redis
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - cns_redis:/data
-    networks:
-      - cns_internal
+      - database_zone
+      - backup_recovery_zone
 
 networks:
-  cns_edge:
+  workstation_edge:
     driver: bridge
-  cns_internal:
+  application_zone:
+    driver: bridge
+    internal: true
+  database_zone:
+    driver: bridge
+    internal: true
+  monitoring_zone:
+    driver: bridge
+    internal: true
+  backup_recovery_zone:
     driver: bridge
     internal: true
 
 volumes:
   cns_pgdata:
-  cns_redis:
+  cns_wal_archive:

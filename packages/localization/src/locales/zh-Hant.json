@@ -2,7 +2,7 @@
   "app": {
     "name": "CN Solutions",
     "subtitle": "綜合診所管理及電子病歷系統",
-    "version": "版本 1.0.0",
+    "version": "版本 2.0.0",
     "compatibilityNotice": "CN Solutions 支援現代桌面及平板瀏覽器（建議解像度 1366×768 或以上），全程強制 HTTPS 加密連線。",
     "statusHealthy": "系統正常 · HTTPS 安全保護"
   },
@@ -106,7 +106,8 @@
       "五",
       "六",
       "日"
-    ]
+    ],
+    "estimatedWait": "預計等候"
   },
   "patients": {
     "totalPatients": "病人資料總數",
@@ -232,7 +233,8 @@
     "addressBook": "通訊錄",
     "medicalThesaurus": "醫學詞庫",
     "fileTemplates": "文件範本",
-    "programSettings": "程式設定"
+    "programSettings": "程式設定",
+    "operationalIntegrity": "數據完整性及安全監控"
   },
   "common": {
     "save": "存檔",

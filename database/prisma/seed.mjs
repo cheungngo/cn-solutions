@@ -9,6 +9,9 @@ import {
   sha256Hex
 } from '../../apps/api/src/common/crypto.mjs';
 import { ROLE_TEMPLATES, ALL_PERMISSIONS } from '../../packages/permissions/src/index.mjs';
+import { appendTamperEvidentAuditEvent, createSignedAuditBatchManifest } from '../../packages/audit/src/index.mjs';
+import { FINANCIAL_ACCOUNTS, createBalancedJournalEntry } from '../../packages/algorithms/src/financial-ledger.mjs';
+import { rebuildIncrementalReportProjections } from '../../packages/algorithms/src/reporting-projections.mjs';
 import {
   DEFAULT_SYSTEM_SETTINGS,
   formatPatientCode,
@@ -1147,9 +1150,90 @@ export function createInitialSeedState(referenceDate = getClinicBusinessDate()) 
     { id: 'ntf-4', clinicId: clinics[0].id, category: 'HealsPayment', title: 'Heals 結算同步就緒', body: 'PH303A 今日電子支付通道連線正常。', createdAt: `${referenceDate}T08:30:00+08:00` }
   ];
 
-  return {
+  const auditLogs = [];
+  appendTamperEvidentAuditEvent(auditLogs, {
+    organizationId: orgId,
+    clinicId: clinics[0].id,
+    actorId: users[1].id,
+    actorUsername: 'admin',
+    action: 'SYSTEM_SEED_INITIALIZED',
+    resourceType: 'SYSTEM',
+    resourceId: orgId,
+    result: 'SUCCESS',
+    occurredAt: nowIso,
+    requestId: 'seed-init',
+    reason: 'Initial CN Solutions v2.0.0 synthetic data setup'
+  });
+  const auditManifests = [createSignedAuditBatchManifest(auditLogs, { batchSequence: 1 })];
+
+  const journalEntries = [
+    createBalancedJournalEntry({
+      clinicId: clinics[0].id,
+      referenceType: 'INVOICE',
+      referenceId: invoices[0].id,
+      description: 'Issued INV-PH303A-000001',
+      actorId: users[2].id,
+      occurredAt: invoices[0].issuedAt,
+      lines: [
+        { accountCode: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, accountName: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.name, debitCents: 120000 },
+        { accountCode: FINANCIAL_ACCOUNTS.CONSULTATION_REVENUE.code, accountName: FINANCIAL_ACCOUNTS.CONSULTATION_REVENUE.name, creditCents: 120000 }
+      ]
+    }),
+    createBalancedJournalEntry({
+      clinicId: clinics[0].id,
+      referenceType: 'PAYMENT',
+      referenceId: payments[0].id,
+      description: 'Card POS settlement INV-PH303A-000001',
+      actorId: users[2].id,
+      occurredAt: payments[0].receivedAt,
+      lines: [
+        { accountCode: FINANCIAL_ACCOUNTS.CARD_CLEARING.code, accountName: FINANCIAL_ACCOUNTS.CARD_CLEARING.name, debitCents: 120000 },
+        { accountCode: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, accountName: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.name, creditCents: 120000 }
+      ]
+    }),
+    createBalancedJournalEntry({
+      clinicId: clinics[0].id,
+      referenceType: 'INVOICE',
+      referenceId: invoices[1].id,
+      description: 'Issued INV-PH303A-000002 (with HK$100 discount)',
+      actorId: users[2].id,
+      occurredAt: invoices[1].issuedAt,
+      lines: [
+        { accountCode: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, accountName: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.name, debitCents: 100000 },
+        { accountCode: FINANCIAL_ACCOUNTS.DISCOUNT_CONTRA.code, accountName: FINANCIAL_ACCOUNTS.DISCOUNT_CONTRA.name, debitCents: 10000 },
+        { accountCode: FINANCIAL_ACCOUNTS.CONSULTATION_REVENUE.code, accountName: FINANCIAL_ACCOUNTS.CONSULTATION_REVENUE.name, creditCents: 45000 },
+        { accountCode: FINANCIAL_ACCOUNTS.LABORATORY_REVENUE.code, accountName: FINANCIAL_ACCOUNTS.LABORATORY_REVENUE.name, creditCents: 65000 }
+      ]
+    }),
+    createBalancedJournalEntry({
+      clinicId: clinics[0].id,
+      referenceType: 'PAYMENT',
+      referenceId: payments[1].id,
+      description: 'Alipay partial settlement INV-PH303A-000002',
+      actorId: users[2].id,
+      occurredAt: payments[1].receivedAt,
+      lines: [
+        { accountCode: FINANCIAL_ACCOUNTS.ALIPAY_CLEARING.code, accountName: FINANCIAL_ACCOUNTS.ALIPAY_CLEARING.name, debitCents: 20000 },
+        { accountCode: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, accountName: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.name, creditCents: 20000 }
+      ]
+    }),
+    createBalancedJournalEntry({
+      clinicId: clinics[0].id,
+      referenceType: 'EXPENSE',
+      referenceId: expenses[0].id,
+      description: 'Monthly clinic electricity statement',
+      actorId: users[4].id,
+      occurredAt: nowIso,
+      lines: [
+        { accountCode: FINANCIAL_ACCOUNTS.OPERATING_EXPENSE.code, accountName: FINANCIAL_ACCOUNTS.OPERATING_EXPENSE.name, debitCents: 385000 },
+        { accountCode: FINANCIAL_ACCOUNTS.CASH_ON_HAND.code, accountName: FINANCIAL_ACCOUNTS.CASH_ON_HAND.name, creditCents: 385000 }
+      ]
+    })
+  ];
+
+  const baseState = {
     meta: {
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       seededAt: nowIso
     },
     organizations: [
@@ -1223,24 +1307,22 @@ export function createInitialSeedState(referenceDate = getClinicBusinessDate()) 
     ],
     outboxEvents: [],
     idempotencyRecords: {},
-    auditLogs: [
-      {
-        id: crypto.randomUUID(),
-        organizationId: orgId,
-        clinicId: clinics[0].id,
-        actorId: users[1].id,
-        actorUsername: 'admin',
-        action: 'SYSTEM_SEED_INITIALIZED',
-        resourceType: 'SYSTEM',
-        resourceId: orgId,
-        result: 'SUCCESS',
-        occurredAt: nowIso,
-        requestId: 'seed-init',
-        changedFields: [],
-        reason: 'Initial CN Solutions synthetic data setup'
-      }
-    ]
+    financialAccounts: Object.values(FINANCIAL_ACCOUNTS),
+    journalEntries,
+    consultationDrafts: [],
+    consultationAmendments: [],
+    prescriptionVersions: [],
+    clinicalDocumentVersions: [],
+    consultationEvents: [],
+    patientMerges: [],
+    reconciliationRuns: [],
+    reconciliationExceptions: [],
+    lastBackupVerification: { verifiedAt: nowIso, rpoMinutes: 5, rtoMinutes: 60, unresolvedErrors: 0 },
+    auditManifests,
+    auditLogs
   };
+  baseState.reportProjections = rebuildIncrementalReportProjections(baseState);
+  return baseState;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

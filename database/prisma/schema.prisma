@@ -1366,3 +1366,168 @@ model OutboxEvent {
 
   @@map("outbox_events")
 }
+
+// ============================================================================
+// v2.0.0 Additions: Immutable EMR Drafts, Double-Entry Journal, Projections & Signed Audit Batches
+// ============================================================================
+model ConsultationDraft {
+  id                  String   @id @default(uuid()) @db.Uuid
+  consultationId      String   @db.Uuid
+  draftRevision       Int
+  encryptedPayload    Json
+  authorId            String   @db.Uuid
+  savedAt             DateTime @default(now())
+
+  @@unique([consultationId, draftRevision])
+  @@map("consultation_drafts")
+}
+
+model ConsultationAmendment {
+  id                     String   @id @default(uuid()) @db.Uuid
+  consultationId         String   @db.Uuid
+  precedingVersionNumber Int
+  resultingVersionNumber Int
+  reason                 String
+  authorId               String   @db.Uuid
+  amendedAt              DateTime @default(now())
+
+  @@map("consultation_amendments")
+}
+
+model PrescriptionVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  prescriptionId String   @db.Uuid
+  versionNumber  Int
+  itemsSnapshot  Json
+  authorId       String   @db.Uuid
+  recordedAt     DateTime @default(now())
+
+  @@unique([prescriptionId, versionNumber])
+  @@map("prescription_versions")
+}
+
+model ClinicalDocumentVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  documentId     String   @db.Uuid
+  versionNumber  Int
+  storageKey     String
+  contentHash    String
+  recordedAt     DateTime @default(now())
+
+  @@unique([documentId, versionNumber])
+  @@map("clinical_document_versions")
+}
+
+model ConsultationEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  consultationId String   @db.Uuid
+  eventType      String
+  actorId        String   @db.Uuid
+  occurredAt     DateTime @default(now())
+
+  @@map("consultation_events")
+}
+
+model FinancialAccount {
+  code String @id
+  name String
+  type String
+
+  @@map("financial_accounts")
+}
+
+model JournalEntry {
+  id               String   @id @default(uuid()) @db.Uuid
+  clinicId         String   @db.Uuid
+  referenceType    String
+  referenceId      String
+  reversalsEntryId String?  @db.Uuid
+  description      String
+  totalDebitCents  BigInt
+  totalCreditCents BigInt
+  actorId          String   @db.Uuid
+  occurredAt       DateTime @default(now())
+
+  lines JournalLine[]
+
+  @@index([clinicId, occurredAt])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id             String @id @default(uuid()) @db.Uuid
+  journalEntryId String @db.Uuid
+  lineNumber     Int
+  accountCode    String
+  debitCents     BigInt @default(0)
+  creditCents    BigInt @default(0)
+  memo           String?
+
+  journalEntry JournalEntry @relation(fields: [journalEntryId], references: [id])
+
+  @@map("journal_lines")
+}
+
+model ReconciliationRun {
+  id          String   @id @default(uuid()) @db.Uuid
+  runType     String
+  healthy     Boolean
+  summaryJson Json
+  executedAt  DateTime @default(now())
+
+  @@map("reconciliation_runs")
+}
+
+model ReportDailyClinic {
+  id               String   @id @default(uuid()) @db.Uuid
+  clinicId         String   @db.Uuid
+  businessDate     DateTime @db.Date
+  invoiceCount     Int
+  revenueCents     BigInt
+  paidCents        BigInt
+  outstandingCents BigInt
+  updatedAt        DateTime @updatedAt
+
+  @@unique([clinicId, businessDate])
+  @@map("report_daily_clinic")
+}
+
+model ReportDailyDoctor {
+  id           String   @id @default(uuid()) @db.Uuid
+  clinicId     String   @db.Uuid
+  doctorId     String   @db.Uuid
+  businessDate DateTime @db.Date
+  invoiceCount Int
+  revenueCents BigInt
+  updatedAt    DateTime @updatedAt
+
+  @@unique([clinicId, doctorId, businessDate])
+  @@map("report_daily_doctor")
+}
+
+model ReportMonthlyFinance {
+  id            String   @id @default(uuid()) @db.Uuid
+  clinicId      String   @db.Uuid
+  yearMonth     String
+  revenueCents  BigInt
+  expensesCents BigInt
+  updatedAt     DateTime @updatedAt
+
+  @@unique([clinicId, yearMonth])
+  @@map("report_monthly_finance")
+}
+
+model AuditBatchManifest {
+  batchId        String   @id @default(uuid()) @db.Uuid
+  batchSequence  Int      @unique
+  fromSequence   Int
+  toSequence     Int
+  eventCount     Int
+  firstEventHash String
+  lastEventHash  String
+  rootHash       String
+  signature      String
+  createdAt      DateTime @default(now())
+
+  @@map("audit_batch_manifests")
+}

@@ -2,7 +2,7 @@
   "app": {
     "name": "CN Solutions",
     "subtitle": "Clinic Management & Electronic Medical Record Platform",
-    "version": "Version 1.0.0",
+    "version": "Version 2.0.0",
     "compatibilityNotice": "CN Solutions is optimized for modern desktop and tablet browsers (recommended >= 1366×768) over HTTPS-only transport.",
     "statusHealthy": "System Healthy · HTTPS Protected"
   },
@@ -106,7 +106,8 @@
       "Fri",
       "Sat",
       "Sun"
-    ]
+    ],
+    "estimatedWait": "Est. Wait"
   },
   "patients": {
     "totalPatients": "Total Patients",
@@ -232,7 +233,8 @@
     "addressBook": "Address Book",
     "medicalThesaurus": "Global Medical Dictionary",
     "fileTemplates": "Document Templates",
-    "programSettings": "Program Settings"
+    "programSettings": "Program Settings",
+    "operationalIntegrity": "Operational Integrity & Security"
   },
   "common": {
     "save": "Save",

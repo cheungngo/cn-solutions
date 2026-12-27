@@ -1,9 +1,9 @@
 {
   "name": "cn-solutions",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "CN Solutions Clinic Management System — Multi-clinic EMR, Scheduling, Queue, Pharmacy, Warehouse, Finance, Reporting & Administration Monorepo",
+  "description": "CN Solutions Clinic Management System v2.0.0 — Fault-Tolerant Multi-Clinic EMR, Scheduling, Queue, FEFO Pharmacy, Double-Entry Finance, Integrity & Cybersecurity Monorepo",
   "engines": {
     "node": ">=18.0.0"
   },
@@ -14,13 +14,20 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node apps/api/src/main.mjs",
-    "dev": "CNS_DEV=1 node apps/api/src/main.mjs",
+    "dev": "CNS_ENV=development node apps/api/src/main.mjs",
     "worker": "node apps/worker/src/index.mjs --once",
     "seed": "node database/prisma/seed.mjs --reset",
-    "test": "node --test tests/unit/*.test.mjs tests/integration/*.test.mjs tests/e2e/*.test.mjs",
+    "test": "node --test tests/unit/*.test.mjs tests/integration/*.test.mjs tests/concurrency/*.test.mjs tests/performance/*.test.mjs tests/integrity/*.test.mjs tests/recovery/*.test.mjs tests/security-controls/*.test.mjs tests/e2e/*.test.mjs",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:integration": "node --test tests/integration/*.test.mjs",
+    "test:concurrency": "node --test tests/concurrency/*.test.mjs",
+    "test:performance": "node --test tests/performance/*.test.mjs",
+    "test:integrity": "node --test tests/integrity/*.test.mjs",
+    "test:recovery": "node --test tests/recovery/*.test.mjs",
+    "test:security": "node --test tests/security-controls/*.test.mjs",
     "test:e2e": "node --test tests/e2e/*.test.mjs",
+    "recovery:verify": "node infrastructure/recovery/validate-recovery.mjs",
+    "sbom": "node infrastructure/security/generate-sbom.mjs",
     "healthcheck": "node infrastructure/monitoring/healthcheck.mjs"
   }
 }

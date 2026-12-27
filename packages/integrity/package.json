@@ -1,0 +1,6 @@
+{
+  "name": "@cns/integrity",
+  "version": "2.0.0",
+  "type": "module",
+  "main": "./src/reconciliation-engine.mjs"
+}

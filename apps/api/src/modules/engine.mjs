@@ -28,8 +28,6 @@ import {
   formatPatientCode,
   normalizeSearchTerm,
   normalizeDocumentId,
-  scorePatientMatch,
-  detectDuplicatePatients,
   parseTimeToMinutes,
   resolveDurationMinutes,
   generateTimeSlots,
@@ -37,7 +35,6 @@ import {
   canTransitionQueueStatus,
   canCompleteQueue,
   getClinicBusinessDate,
-  allocateFEFO,
   getStockStatus,
   calculateWeightedAverageCostCents,
   calculateInvoice,
@@ -47,12 +44,99 @@ import {
   resolveSettings,
   renderDocumentTemplate
 } from '../../../../packages/utilities/src/index.mjs';
+import {
+  PatientSearchIndex,
+  rankPatientCandidate,
+  evaluateDuplicateCandidates,
+  AvailabilityBitmap,
+  recommendAppointmentSlots,
+  StablePriorityQueue,
+  recordQueueLifecycleTransition,
+  EwmaWaitingTimeEstimator,
+  allocateTransactionalFEFO,
+  reconcileInventoryLedger,
+  forecastStockReplenishment,
+  FINANCIAL_ACCOUNTS,
+  createBalancedJournalEntry,
+  createReversalJournalEntry,
+  allocateLargestRemainder,
+  formatHktFreshness,
+  rebuildIncrementalReportProjections
+} from '../../../../packages/algorithms/src/index.mjs';
+import {
+  EnvelopeKeyManager,
+  toPatientSearchResult,
+  toPatientQueueSummary,
+  toPatientBillingSummary,
+  generateOpaqueStorageKey
+} from '../../../../packages/security/src/index.mjs';
+import {
+  appendTamperEvidentAuditEvent,
+  createSignedAuditBatchManifest,
+  verifyAuditChainAndManifests
+} from '../../../../packages/audit/src/index.mjs';
+import { sortForDeterministicLock } from '../../../../packages/transactions/src/index.mjs';
+import { assertExpectedVersion, createImmutableConsultationVersionSnapshot } from '../../../../packages/domain/src/index.mjs';
+import { paginateByCursor } from '../../../../packages/database/src/index.mjs';
+import { runFullIntegritySuite } from '../../../../packages/integrity/src/reconciliation-engine.mjs';
+import { OperationalAnomalyMonitor } from '../../../../packages/observability/src/index.mjs';
 import { ClinicEvent, NOTIFICATION_CATEGORIES } from '../../../../packages/shared-types/src/index.mjs';
 
 export function createCnsDomainEngine(store) {
-  function recordAudit(state, { actor, clinicId = null, action, resourceType, resourceId = null, result = 'SUCCESS', requestId = null, changedFields = [], reason = null }) {
-    state.auditLogs.unshift({
-      id: crypto.randomUUID(),
+  const kms = new EnvelopeKeyManager();
+  const patientIndex = new PatientSearchIndex();
+  const bitmapCache = new Map(); // derived cache key: doctorId|date -> AvailabilityBitmap
+  const waitEstimator = new EwmaWaitingTimeEstimator(0.25, 18);
+  const anomalyMonitor = new OperationalAnomalyMonitor();
+  let indexedPatientRef = null;
+
+  function ensurePatientIndex(state) {
+    if (indexedPatientRef !== state.patients) {
+      patientIndex.rebuild(state.patients);
+      indexedPatientRef = state.patients;
+    }
+  }
+
+  function invalidateBitmapCache(doctorId = null) {
+    if (!doctorId) {
+      bitmapCache.clear();
+      return;
+    }
+    for (const key of bitmapCache.keys()) {
+      if (key.startsWith(`${doctorId}|`)) bitmapCache.delete(key);
+    }
+  }
+
+  function getOrBuildAvailabilityBitmap(state, clinic, doctorId, date) {
+    const cacheKey = `${doctorId}|${clinic.id}|${date}`;
+    if (bitmapCache.has(cacheKey)) return bitmapCache.get(cacheKey);
+    const openMin = parseTimeToMinutes(clinic.openTime || '09:00');
+    const closeMin = parseTimeToMinutes(clinic.closeTime || '21:00');
+    const bm = new AvailabilityBitmap(openMin, closeMin);
+    if (state.publicHolidays.some((h) => h.clinicId === clinic.id && h.holidayDate === date)) {
+      bm.markRangeUnavailable(0, 24 * 60);
+    } else {
+      const appts = state.appointments.filter(
+        (a) =>
+          a.doctorId === doctorId &&
+          ['SCHEDULED', 'CONFIRMED', 'CHECKED_IN'].includes(a.status) &&
+          getClinicBusinessDate(new Date(a.startAt), clinic.timezone) === date
+      );
+      for (const a of appts) {
+        const sDate = new Date(a.startAt);
+        const eDate = new Date(a.endAt);
+        const sHk = new Intl.DateTimeFormat('en-GB', { timeZone: clinic.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(sDate);
+        const eHk = new Intl.DateTimeFormat('en-GB', { timeZone: clinic.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(eDate);
+        bm.markRangeUnavailable(parseTimeToMinutes(sHk), parseTimeToMinutes(eHk));
+      }
+    }
+    bitmapCache.set(cacheKey, bm);
+    return bm;
+  }
+
+  function recordAudit(state, { actor, clinicId = null, action, resourceType, resourceId = null, result = 'SUCCESS', requestId = null, changedFields = [], reason = null, previousVersion = null, resultingVersion = null }) {
+    state.auditLogs = state.auditLogs || [];
+    appendTamperEvidentAuditEvent(state.auditLogs, {
       organizationId: actor?.organizationId || state.organizations[0].id,
       clinicId,
       actorId: actor?.userId || 'system',
@@ -61,13 +145,13 @@ export function createCnsDomainEngine(store) {
       resourceType,
       resourceId,
       result,
-      occurredAt: new Date().toISOString(),
       requestId: requestId || crypto.randomUUID(),
       changedFields,
-      reason
+      reason,
+      previousVersion,
+      resultingVersion
     });
   }
-
   function buildUserContext(state, user) {
     const roleSet = new Set(user.roles || []);
     const permSet = new Set();
@@ -388,16 +472,24 @@ export function createCnsDomainEngine(store) {
         if (dto.mobile) candidates = candidates.filter((p) => (p.mobile || '').includes(dto.mobile.trim()));
         if (dto.telephone) candidates = candidates.filter((p) => (p.telephone || '').includes(dto.telephone.trim()));
 
+        ensurePatientIndex(state);
+        const indexedSubset = keyword
+          ? new Set(patientIndex.retrieveCandidates(keyword, 500).map((p) => p.id))
+          : null;
+        const pool = indexedSubset && candidates.length > 500
+          ? candidates.filter((p) => indexedSubset.has(p.id))
+          : candidates;
+
         let scored;
         if (keyword) {
-          scored = candidates
-            .map((p) => ({ patient: p, score: scorePatientMatch(p, keyword) }))
+          scored = pool
+            .map((p) => ({ patient: p, score: rankPatientCandidate(p, keyword, dto) }))
             .filter((x) => x.score > 0)
             .sort((a, b) => b.score - a.score || a.patient.patientCode.localeCompare(b.patient.patientCode));
         } else {
-          scored = candidates
+          scored = pool
             .map((p) => ({ patient: p, score: 1 }))
-            .sort((a, b) => b.patient.patientCode.localeCompare(a.patient.patientCode));
+            .sort((a, b) => a.patient.patientCode.localeCompare(b.patient.patientCode));
         }
 
         const total = scored.length;
@@ -415,10 +507,7 @@ export function createCnsDomainEngine(store) {
         }
 
         return {
-          items: slice.map(({ patient, score }) => ({
-            ...sanitizePatientForUser(actor, patient, false),
-            matchScore: score
-          })),
+          items: slice.map(({ patient, score }) => toPatientSearchResult(patient, score)),
           total,
           page,
           pageSize,
@@ -457,8 +546,8 @@ export function createCnsDomainEngine(store) {
           category: 'PATIENT'
         });
 
-        const duplicates = detectDuplicatePatients(state.patients, dto);
-        if (duplicates.length > 0 && !dto.confirmDuplicateOverride) {
+        const dupEval = evaluateDuplicateCandidates(state.patients, dto);
+        if ((dupEval.highestAction === 'STRONG_DUPLICATE_WARNING' || dupEval.highestAction === 'MANUAL_COMPARISON_REQUIRED') && !dto.confirmDuplicateOverride) {
           throw new ConflictError(
             'Potential duplicate patient record detected. Confirm override or open existing record.',
             'DUPLICATE_PATIENT_DETECTED'
@@ -740,6 +829,7 @@ export function createCnsDomainEngine(store) {
         };
 
         state.appointments.push(appt);
+        invalidateBitmapCache(appt.doctorId);
 
         // Schedule default reminder job tied to appointmentVersion = 1
         state.appointmentReminders.push({
@@ -772,6 +862,7 @@ export function createCnsDomainEngine(store) {
           category: 'PATIENT'
         });
 
+        assertExpectedVersion('Appointment', appt.version, dto.expectedVersion ?? dto.version);
         const clinic = state.clinics.find((c) => c.id === appt.clinicId);
         const newDoctorId = dto.doctorId || appt.doctorId;
         const newDuration = dto.durationMinutes !== undefined
@@ -828,6 +919,7 @@ export function createCnsDomainEngine(store) {
         }
 
         recordAudit(state, { actor, clinicId: appt.clinicId, action: 'APPOINTMENT_UPDATED', resourceType: 'APPOINTMENT', resourceId: appt.id });
+        invalidateBitmapCache(appt.doctorId);
         emit(ClinicEvent.APPOINTMENT_UPDATED, appt.clinicId, { appointmentId: appt.id });
         return appt;
       });
@@ -841,30 +933,33 @@ export function createCnsDomainEngine(store) {
         assertPermission(state, actor, 'queue.read', { organizationId: actor.organizationId, clinicId, category: 'PATIENT' });
         const clinic = state.clinics.find((c) => c.id === clinicId);
         const targetDate = businessDate || getClinicBusinessDate(new Date(), clinic?.timezone || 'Asia/Hong_Kong');
-        return state.queueEntries
-          .filter((q) => {
-            if (q.clinicId !== clinicId || q.businessDate !== targetDate) return false;
-            if (doctorId && doctorId !== 'ALL' && q.doctorId !== doctorId) return false;
-            if (!includeCompleted && ['COMPLETED', 'CANCELLED'].includes(q.status)) return false;
-            return true;
-          })
-          .map((q) => {
-            const p = state.patients.find((pt) => pt.id === q.patientId);
-            const d = state.doctors.find((dr) => dr.id === q.doctorId);
-            const appt = q.appointmentId ? state.appointments.find((a) => a.id === q.appointmentId) : null;
-            return {
-              ...q,
-              queueDisplay: String(q.queueNumber).padStart(3, '0'),
-              patientCode: p?.patientCode || '',
-              patientName: p?.chineseName || p?.englishName || '',
-              patientEnglishName: p?.englishName || '',
-              patientMobile: p?.mobile || '',
-              ehrssId: p?.ehrssId || '',
-              doctorName: d?.nameEn || '',
-              appointmentTime: appt ? appt.startAt : null
-            };
-          })
-          .sort((a, b) => a.queueNumber - b.queueNumber);
+        const pq = new StablePriorityQueue();
+        const filtered = state.queueEntries.filter((q) => {
+          if (q.clinicId !== clinicId || q.businessDate !== targetDate) return false;
+          if (doctorId && doctorId !== 'ALL' && q.doctorId !== doctorId) return false;
+          if (!includeCompleted && ['COMPLETED', 'CANCELLED', 'LEFT_CLINIC'].includes(q.status)) return false;
+          return true;
+        });
+        for (const q of filtered) {
+          const appt = q.appointmentId ? state.appointments.find((a) => a.id === q.appointmentId) : null;
+          pq.insert({
+            ...q,
+            scheduledAtMs: appt ? new Date(appt.startAt).getTime() : 0,
+            arrivedAtMs: new Date(q.arrivedAt).getTime()
+          });
+        }
+        const ordered = pq.toSortedArray();
+        let waitingIdx = 0;
+        return ordered.map((q) => {
+          const p = state.patients.find((pt) => pt.id === q.patientId);
+          const d = state.doctors.find((dr) => dr.id === q.doctorId);
+          const appt = q.appointmentId ? state.appointments.find((a) => a.id === q.appointmentId) : null;
+          const isWaiting = q.status === 'WAITING' || q.status === 'CALLING';
+          const waitEst = isWaiting
+            ? waitEstimator.estimateRange({ clinicId, doctorId: q.doctorId || 'ALL' }, waitingIdx++)
+            : null;
+          return toPatientQueueSummary(q, p, d, appt, waitEst?.display || null);
+        });
       });
     },
 
@@ -1002,6 +1097,7 @@ export function createCnsDomainEngine(store) {
     listConsultations(actor, { clinicId, patientId, doctorId }) {
       return store.read((state) => {
         const targetClinic = clinicId || [...actor.clinicIds][0];
+        anomalyMonitor.increment('medical_record_retrievals', 1);
         assertPermission(state, actor, 'consultations.read', {
           organizationId: actor.organizationId,
           clinicId: targetClinic,
@@ -1259,6 +1355,8 @@ export function createCnsDomainEngine(store) {
         if (consult.status === 'DRAFT') {
           throw new HttpError(400, 'NOT_FINALIZED', 'Draft records can be edited directly until finalized.');
         }
+        assertExpectedVersion('Consultation', consult.version, dto.expectedVersion);
+        anomalyMonitor.increment('medical_amendments', 1);
 
         const settings = resolveSettings(state.systemSettings[actor.organizationId] || {});
         if (settings.medicalRecordEditPolicy === 'LOCKED') {
@@ -1542,7 +1640,7 @@ export function createCnsDomainEngine(store) {
 
         let allocations;
         try {
-          allocations = allocateFEFO(clinicBatches, qty, refDate);
+          allocations = allocateTransactionalFEFO(sortForDeterministicLock(state.stockBatches.filter((b) => b.clinicId === dto.clinicId && b.inventoryItemId === item.id)), qty, { clinicId: dto.clinicId, referenceDate: refDate });
         } catch (err) {
           if (err.code === 'INSUFFICIENT_STOCK') {
             throw new ConflictError(`Insufficient non-expired stock for ${item.name}.`, 'INSUFFICIENT_STOCK');
@@ -1638,7 +1736,7 @@ export function createCnsDomainEngine(store) {
             .map((b) => ({ id: b.id, batchNumber: b.batchNumber, expiryDate: b.expiryDate, receivedAt: b.receivedAt, unitCostCents: b.unitCostCents, available: b.quantityAvailable }));
           let allocations;
           try {
-            allocations = allocateFEFO(batches, Number(line.quantity), refDate);
+            allocations = allocateTransactionalFEFO(sortForDeterministicLock(state.stockBatches.filter((b) => b.clinicId === targetClinic && b.inventoryItemId === item.id)), Number(line.quantity), { clinicId: targetClinic, referenceDate: refDate });
           } catch (err) {
             if (err.code === 'INSUFFICIENT_STOCK') {
               throw new ConflictError(`Insufficient stock for prescribed drug ${item.name}.`, 'INSUFFICIENT_STOCK');
@@ -1780,12 +1878,7 @@ export function createCnsDomainEngine(store) {
           .map((inv) => {
             const p = state.patients.find((pt) => pt.id === inv.patientId);
             const d = state.doctors.find((dr) => dr.id === inv.doctorId);
-            return {
-              ...inv,
-              patientCode: p?.patientCode || '',
-              patientName: p?.chineseName || p?.englishName || '',
-              doctorName: d?.nameEn || ''
-            };
+            return toPatientBillingSummary(inv, p, d);
           })
           .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       });
@@ -1838,6 +1931,26 @@ export function createCnsDomainEngine(store) {
         };
 
         state.invoices.push(invoice);
+        state.journalEntries = state.journalEntries || [];
+        if (issueNow && invoice.totalCents > 0) {
+          const jLines = [
+            { accountCode: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, accountName: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.name, debitCents: invoice.totalCents }
+          ];
+          if (invoice.discountCents > 0) {
+            jLines.push({ accountCode: FINANCIAL_ACCOUNTS.DISCOUNT_CONTRA.code, accountName: FINANCIAL_ACCOUNTS.DISCOUNT_CONTRA.name, debitCents: invoice.discountCents });
+          }
+          jLines.push({ accountCode: FINANCIAL_ACCOUNTS.CONSULTATION_REVENUE.code, accountName: FINANCIAL_ACCOUNTS.CONSULTATION_REVENUE.name, creditCents: invoice.subtotalCents });
+          state.journalEntries.push(createBalancedJournalEntry({
+            clinicId: dto.clinicId,
+            referenceType: 'INVOICE',
+            referenceId: invoice.id,
+            description: `Issued ${invoice.invoiceNumber}`,
+            lines: jLines,
+            actorId: actor.userId,
+            occurredAt: nowIso
+          }));
+        }
+        state.reportProjections = rebuildIncrementalReportProjections(state);
         recordAudit(state, { actor, clinicId: dto.clinicId, action: issueNow ? 'INVOICE_ISSUED' : 'INVOICE_CREATED', resourceType: 'INVOICE', resourceId: invoice.id });
         emit(ClinicEvent.BILL_CREATED, dto.clinicId, { invoiceId: invoice.id });
         saveIdempotency(state, 'bill.create', idempotencyKey, invoice);
@@ -1896,6 +2009,23 @@ export function createCnsDomainEngine(store) {
           receivedAt: nowIso
         };
         state.payments.push(payment);
+        state.journalEntries = state.journalEntries || [];
+        const assetAcct = payment.method === 'ALIPAY'
+          ? FINANCIAL_ACCOUNTS.ALIPAY_CLEARING
+          : (payment.method === 'CARD_POS' || payment.method === 'POS_CARD' ? FINANCIAL_ACCOUNTS.CARD_CLEARING : FINANCIAL_ACCOUNTS.CASH_ON_HAND);
+        state.journalEntries.push(createBalancedJournalEntry({
+          clinicId: inv.clinicId,
+          referenceType: 'PAYMENT',
+          referenceId: payment.id,
+          description: `Payment on ${inv.invoiceNumber}`,
+          lines: [
+            { accountCode: assetAcct.code, accountName: assetAcct.name, debitCents: amountCents },
+            { accountCode: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.code, accountName: FINANCIAL_ACCOUNTS.ACCOUNTS_RECEIVABLE.name, creditCents: amountCents }
+          ],
+          actorId: actor.userId,
+          occurredAt: nowIso
+        }));
+        state.reportProjections = rebuildIncrementalReportProjections(state);
 
         if (account?.posEnabled || dto.posTerminalCode) {
           const termCode = dto.posTerminalCode || state.posTerminals.find((t) => t.clinicId === inv.clinicId)?.terminalCode || 'POS-DEFAULT';
@@ -1955,6 +2085,21 @@ export function createCnsDomainEngine(store) {
           refundedAt: new Date().toISOString()
         };
         state.refunds.push(refund);
+        anomalyMonitor.increment('financial_reversals', 1);
+        state.journalEntries = state.journalEntries || [];
+        state.journalEntries.push(createBalancedJournalEntry({
+          clinicId: inv.clinicId,
+          referenceType: 'REFUND_REVERSAL',
+          referenceId: refund.id,
+          description: `Refund reversal on ${inv.invoiceNumber}: ${refund.reason}`,
+          lines: [
+            { accountCode: FINANCIAL_ACCOUNTS.DISCOUNT_CONTRA.code, accountName: FINANCIAL_ACCOUNTS.DISCOUNT_CONTRA.name, debitCents: refundAmt },
+            { accountCode: FINANCIAL_ACCOUNTS.CASH_ON_HAND.code, accountName: FINANCIAL_ACCOUNTS.CASH_ON_HAND.name, creditCents: refundAmt }
+          ],
+          actorId: actor.userId,
+          occurredAt: refund.refundedAt
+        }));
+        state.reportProjections = rebuildIncrementalReportProjections(state);
 
         inv.paidCents -= refundAmt;
         inv.creditCents += refundAmt;
@@ -2039,6 +2184,21 @@ export function createCnsDomainEngine(store) {
           createdAt: new Date().toISOString()
         };
         state.expenses.unshift(exp);
+        if (exp.amountCents > 0) {
+          state.journalEntries = state.journalEntries || [];
+          state.journalEntries.push(createBalancedJournalEntry({
+            clinicId: dto.clinicId,
+            referenceType: 'EXPENSE',
+            referenceId: exp.id,
+            description: `Expense: ${exp.payeeName}`,
+            lines: [
+              { accountCode: FINANCIAL_ACCOUNTS.OPERATING_EXPENSE.code, accountName: FINANCIAL_ACCOUNTS.OPERATING_EXPENSE.name, debitCents: exp.amountCents },
+              { accountCode: FINANCIAL_ACCOUNTS.CASH_ON_HAND.code, accountName: FINANCIAL_ACCOUNTS.CASH_ON_HAND.name, creditCents: exp.amountCents }
+            ],
+            actorId: actor.userId
+          }));
+        }
+        state.reportProjections = rebuildIncrementalReportProjections(state);
         recordAudit(state, { actor, clinicId: dto.clinicId, action: 'EXPENSE_CREATED', resourceType: 'EXPENSE', resourceId: exp.id });
         return exp;
       });
@@ -2299,11 +2459,13 @@ export function createCnsDomainEngine(store) {
         }
 
         if (isExport) {
+          anomalyMonitor.increment('report_exports', 1);
           recordAudit(state, { actor, clinicId, action: `REPORT_EXPORTED:${def.code}`, resourceType: 'REPORT', resourceId: def.key });
         }
 
         return {
           report: def,
+          freshnessLabel: state.reportProjections?.freshnessLabel || formatHktFreshness(),
           fromDate,
           toDate,
           columns,
@@ -2317,7 +2479,7 @@ export function createCnsDomainEngine(store) {
       return store.read((state) => {
         const targetClinic = clinicId || [...actor.clinicIds][0];
         assertPermission(state, actor, 'reports.audit.read', { organizationId: actor.organizationId, clinicId: targetClinic, category: 'GENERAL' });
-        return state.auditLogs.filter((log) => {
+        return [...state.auditLogs].reverse().filter((log) => {
           if (clinicId && log.clinicId && log.clinicId !== clinicId) return false;
           if (actionFilter && !log.action.toLowerCase().includes(actionFilter.toLowerCase())) return false;
           if (usernameFilter && !(log.actorUsername || '').toLowerCase().includes(usernameFilter.toLowerCase())) return false;
@@ -2445,6 +2607,7 @@ export function createCnsDomainEngine(store) {
           patientId,
           docType: tpl.docType,
           title: tpl.title,
+          storageKey: generateOpaqueStorageKey('clinical-doc'),
           renderedHtml: html,
           createdAt: new Date().toISOString()
         };
@@ -2647,6 +2810,287 @@ export function createCnsDomainEngine(store) {
         }
         recordAudit(state, { actor, clinicId, action: `PROGRAM_UTILITY:${utilityKey}`, resourceType: 'SETTINGS', reason: summary });
         return { ok: true, summary };
+      });
+    },
+
+    // ========================================================================
+    // V2.0.0 ALGORITHMS, CYBERSECURITY, INTEGRITY & OBSERVABILITY METHODS
+    // ========================================================================
+    _buildActorForTest(userId) {
+      return store.read((state) => {
+        const user = state.users.find((u) => u.id === userId);
+        return buildUserContext(state, user);
+      });
+    },
+
+    checkPatientDuplicates(actor, dto) {
+      return store.read((state) => {
+        const clinicId = dto.clinicId || [...actor.clinicIds][0];
+        assertPermission(state, actor, 'patients.read', { organizationId: actor.organizationId, clinicId, category: 'PATIENT' });
+        ensurePatientIndex(state);
+        const candidates = state.patients.filter((p) => p.organizationId === actor.organizationId && p.active !== false);
+        return evaluateDuplicateCandidates(candidates, dto);
+      });
+    },
+
+    async mergePatientRecords(actor, { sourcePatientId, targetPatientId, reason, clinicId }) {
+      if (!reason || String(reason).trim().length < 5) {
+        throw new HttpError(400, 'MERGE_REASON_REQUIRED', 'Audited patient merge requires an explicit clinical/administrative reason.');
+      }
+      if (sourcePatientId === targetPatientId) {
+        throw new HttpError(400, 'INVALID_MERGE', 'Source and target patient must be distinct.');
+      }
+      return store.runInTransaction((state) => {
+        const targetClinic = clinicId || [...actor.clinicIds][0];
+        assertPermission(state, actor, 'patients.update', { organizationId: actor.organizationId, clinicId: targetClinic, category: 'PATIENT' });
+        const source = state.patients.find((p) => p.id === sourcePatientId && p.organizationId === actor.organizationId);
+        const target = state.patients.find((p) => p.id === targetPatientId && p.organizationId === actor.organizationId);
+        if (!source || !target) throw new NotFoundError('Patient record not found for merge.');
+        if (!source.active) throw new ConflictError('Source patient is already archived or merged.');
+
+        const movedAppointmentIds = state.appointments.filter((a) => a.patientId === source.id).map((a) => a.id);
+        for (const a of state.appointments) if (a.patientId === source.id) a.patientId = target.id;
+
+        const movedConsultationIds = state.consultations.filter((c) => c.patientId === source.id).map((c) => c.id);
+        for (const c of state.consultations) if (c.patientId === source.id) c.patientId = target.id;
+
+        const movedInvoiceIds = state.invoices.filter((i) => i.patientId === source.id).map((i) => i.id);
+        for (const i of state.invoices) if (i.patientId === source.id) i.patientId = target.id;
+
+        source.active = false;
+        source.mergedIntoPatientId = target.id;
+        source.version += 1;
+        target.version += 1;
+
+        const mergeRecord = {
+          id: crypto.randomUUID(),
+          sourcePatientId: source.id,
+          targetPatientId: target.id,
+          movedAppointmentIds,
+          movedConsultationIds,
+          movedInvoiceIds,
+          reason: String(reason).trim(),
+          mergedBy: actor.userId,
+          mergedAt: new Date().toISOString(),
+          reversedAt: null
+        };
+        state.patientMerges = state.patientMerges || [];
+        state.patientMerges.push(mergeRecord);
+        indexedPatientRef = null;
+
+        recordAudit(state, {
+          actor,
+          clinicId: targetClinic,
+          action: 'PATIENT_RECORDS_MERGED',
+          resourceType: 'PATIENT_MERGE',
+          resourceId: mergeRecord.id,
+          reason: mergeRecord.reason
+        });
+        return mergeRecord;
+      });
+    },
+
+    async unmergePatientRecords(actor, { mergeId, reason, clinicId }) {
+      return store.runInTransaction((state) => {
+        const targetClinic = clinicId || [...actor.clinicIds][0];
+        assertPermission(state, actor, 'patients.update', { organizationId: actor.organizationId, clinicId: targetClinic, category: 'PATIENT' });
+        const merge = (state.patientMerges || []).find((m) => m.id === mergeId && !m.reversedAt);
+        if (!merge) throw new NotFoundError('Active patient merge record not found.');
+
+        const source = state.patients.find((p) => p.id === merge.sourcePatientId);
+        if (!source) throw new NotFoundError('Source patient not found.');
+
+        const apptSet = new Set(merge.movedAppointmentIds);
+        for (const a of state.appointments) if (apptSet.has(a.id)) a.patientId = source.id;
+
+        const conSet = new Set(merge.movedConsultationIds);
+        for (const c of state.consultations) if (conSet.has(c.id)) c.patientId = source.id;
+
+        const invSet = new Set(merge.movedInvoiceIds);
+        for (const i of state.invoices) if (invSet.has(i.id)) i.patientId = source.id;
+
+        source.active = true;
+        source.mergedIntoPatientId = null;
+        source.version += 1;
+        merge.reversedAt = new Date().toISOString();
+        indexedPatientRef = null;
+
+        recordAudit(state, {
+          actor,
+          clinicId: targetClinic,
+          action: 'PATIENT_MERGE_REVERSED',
+          resourceType: 'PATIENT_MERGE',
+          resourceId: merge.id,
+          reason: reason || 'Reversible merge rollback'
+        });
+        return merge;
+      });
+    },
+
+    recommendSlots(actor, { clinicId, doctorId, date, durationMinutes = 15, preferredTime = '10:00', topK = 5 }) {
+      return store.read((state) => {
+        assertPermission(state, actor, 'appointments.read', { organizationId: actor.organizationId, clinicId, category: 'GENERAL' });
+        const clinic = state.clinics.find((c) => c.id === clinicId);
+        if (!clinic) throw new NotFoundError('Clinic not found.');
+        const dur = resolveDurationMinutes(durationMinutes, clinic.slotMinutes);
+        const bm = getOrBuildAvailabilityBitmap(state, clinic, doctorId, date);
+        const activeWaiting = state.queueEntries.filter((q) => q.clinicId === clinicId && q.status === 'WAITING').length;
+        const waitEst = waitEstimator.estimateRange({ clinicId, doctorId }, activeWaiting);
+        return {
+          date,
+          doctorId,
+          bitmapBytes: bm.byteLength(),
+          estimatedWaitRange: waitEst.display,
+          recommendations: recommendAppointmentSlots({
+            bitmap: bm,
+            durationMinutes: dur,
+            stepMinutes: clinic.slotMinutes,
+            preferredMinute: parseTimeToMinutes(preferredTime),
+            expectedWaitMinutes: waitEst.minMinutes,
+            topK: Number(topK || 5)
+          })
+        };
+      });
+    },
+
+    async autosaveConsultationDraft(actor, consultationId, dto) {
+      return store.runInTransaction((state) => {
+        const consult = state.consultations.find((c) => c.id === consultationId && c.organizationId === actor.organizationId);
+        if (!consult) throw new NotFoundError('Consultation not found.');
+        assertPermission(state, actor, 'consultations.create', {
+          organizationId: actor.organizationId,
+          clinicId: consult.clinicId,
+          doctorId: consult.doctorId,
+          category: 'MEDICAL'
+        });
+        if (consult.status !== 'DRAFT') {
+          throw new ConflictError('Cannot autosave draft onto a finalized medical record.', 'CONSULTATION_LOCKED');
+        }
+
+        state.consultationDrafts = state.consultationDrafts || [];
+        const existingDrafts = state.consultationDrafts.filter((d) => d.consultationId === consult.id);
+        const currentRev = existingDrafts.length > 0 ? Math.max(...existingDrafts.map((d) => d.draftRevision)) : 0;
+
+        if (dto.expectedDraftRevision !== undefined && Number(dto.expectedDraftRevision) !== currentRev) {
+          throw new ConflictError(
+            `Consultation draft conflict: expected revision ${dto.expectedDraftRevision}, server is at ${currentRev}.`,
+            'OPTIMISTIC_LOCK_CONFLICT'
+          );
+        }
+
+        const nextRev = currentRev + 1;
+        const clinicalContent = {
+          presentingComplaint: dto.presentingComplaint ?? consult.presentingComplaint ?? '',
+          medicalHistory: dto.medicalHistory ?? consult.medicalHistory ?? '',
+          examination: dto.examination ?? consult.examination ?? '',
+          assessment: dto.assessment ?? consult.assessment ?? '',
+          treatmentPlan: dto.treatmentPlan ?? consult.treatmentPlan ?? ''
+        };
+        Object.assign(consult, clinicalContent, {
+          latestDraftRevision: nextRev,
+          updatedAt: new Date().toISOString()
+        });
+
+        // Envelope-encrypt L4 clinical draft snapshot at rest
+        const encryptedPayload = kms.encryptEnvelope(
+          JSON.stringify(clinicalContent),
+          'L4_HIGHLY_SENSITIVE_CLINICAL',
+          consult.id
+        );
+
+        const draftRecord = {
+          id: crypto.randomUUID(),
+          consultationId: consult.id,
+          draftRevision: nextRev,
+          encryptedPayload,
+          authorId: actor.userId,
+          savedAt: consult.updatedAt
+        };
+        state.consultationDrafts.push(draftRecord);
+
+        return {
+          consultationId: consult.id,
+          draftRevision: nextRev,
+          savedAt: draftRecord.savedAt,
+          encryptionKekVersion: encryptedPayload.kekVersion
+        };
+      });
+    },
+
+    getInventoryForecastAndReconciliation(actor, clinicId) {
+      return store.read((state) => {
+        assertPermission(state, actor, 'pharmacy.read', { organizationId: actor.organizationId, clinicId, category: 'GENERAL' });
+        const clinic = state.clinics.find((c) => c.id === clinicId);
+        const refDate = getClinicBusinessDate(new Date(), clinic?.timezone || 'Asia/Hong_Kong');
+
+        const forecasts = [];
+        const reconciliations = [];
+        for (const item of state.inventoryItems.filter((i) => i.active)) {
+          const batches = state.stockBatches.filter((b) => b.clinicId === clinicId && b.inventoryItemId === item.id);
+          const movements = state.stockMovements.filter((m) => m.clinicId === clinicId && m.inventoryItemId === item.id);
+          forecasts.push(forecastStockReplenishment({ item, batches, movements, referenceDate: refDate }));
+          reconciliations.push({
+            itemId: item.id,
+            code: item.code,
+            name: item.name,
+            ...reconcileInventoryLedger(batches, movements)
+          });
+        }
+
+        return {
+          referenceDate: refDate,
+          allReconciled: reconciliations.every((r) => r.reconciled),
+          forecasts,
+          reconciliations
+        };
+      });
+    },
+
+    listJournalEntries(actor, { clinicId, cursor = null, limit = 50 }) {
+      return store.read((state) => {
+        assertPermission(state, actor, 'reports.financial.read', { organizationId: actor.organizationId, clinicId, category: 'GENERAL' });
+        const entries = (state.journalEntries || [])
+          .filter((je) => !clinicId || je.clinicId === clinicId)
+          .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
+        return paginateByCursor(entries, { cursor, limit });
+      });
+    },
+
+    async sealAuditBatchManifest(actor) {
+      return store.runInTransaction((state) => {
+        const clinicId = [...actor.clinicIds][0];
+        assertPermission(state, actor, 'reports.audit.read', { organizationId: actor.organizationId, clinicId, category: 'GENERAL' });
+        state.auditManifests = state.auditManifests || [];
+        const lastTo = state.auditManifests.reduce((mx, m) => Math.max(mx, m.toSequence), 0);
+        const unsealed = state.auditLogs.filter((e) => (e.eventSequence || 0) > lastTo);
+        if (unsealed.length === 0) {
+          return { sealed: false, manifestsCount: state.auditManifests.length };
+        }
+        const manifest = createSignedAuditBatchManifest(unsealed, {
+          batchSequence: state.auditManifests.length + 1
+        });
+        state.auditManifests.push(manifest);
+        return { sealed: true, manifest };
+      });
+    },
+
+    verifySystemAuditAndIntegrity(actor) {
+      return store.read((state) => {
+        const clinicId = [...actor.clinicIds][0];
+        assertPermission(state, actor, 'settings.read', { organizationId: actor.organizationId, clinicId, category: 'GENERAL' });
+        const integrity = runFullIntegritySuite(state);
+        const auditVerification = verifyAuditChainAndManifests(
+          state.auditLogs.filter((e) => e.eventSequence !== undefined),
+          state.auditManifests || []
+        );
+        const anomalies = anomalyMonitor.evaluateCurrentWindow();
+        return {
+          version: '2.0.0',
+          integrity,
+          auditVerification,
+          anomalies,
+          reportProjectionsFreshness: state.reportProjections?.freshnessLabel || formatHktFreshness()
+        };
       });
     }
   };

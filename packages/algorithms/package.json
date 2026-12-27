@@ -1,0 +1,6 @@
+{
+  "name": "@cns/algorithms",
+  "version": "2.0.0",
+  "type": "module",
+  "main": "./src/index.mjs"
+}

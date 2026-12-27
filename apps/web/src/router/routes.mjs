@@ -69,7 +69,8 @@ export const ROUTE_REGISTRY = Object.freeze([
   { pattern: '/ManagementSettings/AddressBook', view: 'settings', page: 'addressBook' },
   { pattern: '/ManagementSettings/MedicalThesaurus', view: 'settings', page: 'medicalThesaurus' },
   { pattern: '/ManagementSettings/FileTemplate', view: 'settings', page: 'fileTemplates' },
-  { pattern: '/ManagementSettings/ProgramSettings', view: 'settings', page: 'programSettings' }
+  { pattern: '/ManagementSettings/ProgramSettings', view: 'settings', page: 'programSettings' },
+  { pattern: '/ManagementSettings/OperationalIntegrity', view: 'settings', page: 'operationalIntegrity' }
 ]);
 
 export function resolveHashRoute(rawHash) {

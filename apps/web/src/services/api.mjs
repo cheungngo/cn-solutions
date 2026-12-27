@@ -8,7 +8,7 @@ export class CnsApiClient {
     this.csrfToken = token || '';
   }
 
-  async request(path, { method = 'GET', body = undefined, idempotencyKey = undefined } = {}) {
+  async request(path, { method = 'GET', body = undefined, idempotencyKey = undefined, signal = undefined } = {}) {
     const headers = { Accept: 'application/json' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (this.csrfToken && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method)) {
@@ -22,6 +22,7 @@ export class CnsApiClient {
       method,
       headers,
       credentials: 'same-origin',
+      signal,
       body: body !== undefined ? JSON.stringify(body) : undefined
     });
 
