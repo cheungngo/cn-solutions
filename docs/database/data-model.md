@@ -1,0 +1,11 @@
+# CN Solutions — Relational Data Model
+
+Refer to `database/prisma/schema.prisma` and `database/prisma/migrations/0001_init/migration.sql` for the complete relational schema across all seven domain groups:
+
+- **Organization & Access Control**: `organizations`, `clinics`, `doctors`, `doctor_clinics`, `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `user_clinics`, `user_doctors`, `user_restrictions`, `sessions`, `mfa_methods`, `audit_logs`.
+- **Patient Management**: `patients`, `patient_clinics`, `patient_identifiers`, `patient_addresses`, `patient_contacts`, `patient_emergency_contacts`, `patient_relationships`, `patient_insurances`, `patient_consents`, `patient_allergies`, `patient_call_logs`, `patient_documents`, `patient_code_sequences`.
+- **Appointments & Front Desk**: `appointments` (with `btree_gist` `prevent_doctor_overlap`), `appointment_notes`, `appointment_status_history`, `doctor_schedules`, `clinic_hours`, `public_holidays`, `queue_entries`, `queue_counters`, `queue_status_history`, `recalls`, `appointment_reminders`, `voice_messages`, `insurance_preapprovals`.
+- **Clinical Records**: `consultations`, `consultation_versions`, `clinical_notes`, `diagnoses`, `health_measurements`, `prescriptions`, `prescription_items`, `dispensations`, `dispensation_items`, `lab_orders`, `lab_order_items`, `lab_results`, `clinical_documents`, `medical_attachments`.
+- **Pharmacy & Warehouse**: `inventory_items`, `drug_details`, `inventory_locations`, `stock_batches`, `stock_movements`, `stock_adjustments`, `stock_transfers`, `inventory_suppliers`, `reorder_rules`, `controlled_drug_entries`.
+- **Accounting & Finance**: `charge_accounts`, `charge_categories`, `charge_items`, `invoices`, `invoice_items`, `payments`, `payment_allocations`, `refunds`, `credit_notes`, `expenses`, `expense_categories`, `payees`, `accounts_payable`, `pos_terminals`, `pos_transactions`.
+- **Settings & Infrastructure**: `system_settings`, `clinic_settings`, `doctor_settings`, `document_templates`, `printer_templates`, `medical_dictionary`, `doctor_dictionary`, `laboratories`, `laboratory_tests`, `address_book`, `notifications`, `notification_recipients`, `integration_settings`, `outbox_events`.

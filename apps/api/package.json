@@ -1,0 +1,9 @@
+{
+  "name": "@cns/api",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./src/main.mjs",
+  "scripts": {
+    "start": "node ./src/main.mjs"
+  }
+}

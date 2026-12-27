@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "allowJs": true,
+    "checkJs": false,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@cns/shared-types": [
+        "packages/shared-types/src/index.d.ts"
+      ],
+      "@cns/contracts": [
+        "packages/contracts/src/index.mjs"
+      ],
+      "@cns/validation": [
+        "packages/validation/src/index.mjs"
+      ],
+      "@cns/permissions": [
+        "packages/permissions/src/index.mjs"
+      ],
+      "@cns/localization": [
+        "packages/localization/src/index.mjs"
+      ],
+      "@cns/utilities": [
+        "packages/utilities/src/index.mjs"
+      ],
+      "@cns/ui": [
+        "packages/ui/src/index.mjs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1368 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+
+enum ClinicType {
+  WESTERN
+  CHINESE
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum QueueStatus {
+  WAITING
+  CALLING
+  IN_CONSULTATION
+  POST_CONSULTATION
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskStatus {
+  NOT_REQUIRED
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ConsultationStatus {
+  DRAFT
+  FINALIZED
+  AMENDED
+  ENTERED_IN_ERROR
+}
+
+enum InventoryItemType {
+  DRUG
+  CONSUMABLE
+  GENERAL
+}
+
+enum StockMovementType {
+  OPENING
+  PURCHASE
+  DISPENSE
+  STOCK_OUT
+  RETURN
+  TRANSFER_IN
+  TRANSFER_OUT
+  ADJUSTMENT
+  DISPOSAL
+  REVERSAL
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOIDED
+  REFUNDED
+}
+
+enum AuditResult {
+  SUCCESS
+  DENIED
+  FAILED
+}
+
+// 9.1 Organization and access control
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  code      String   @unique
+  currency  String   @default("HKD")
+  timezone  String   @default("Asia/Hong_Kong")
+  createdAt DateTime @default(now())
+
+  clinics   Clinic[]
+  doctors   Doctor[]
+  users     User[]
+  roles     Role[]
+  patients  Patient[]
+
+  @@map("organizations")
+}
+
+model Clinic {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @db.Uuid
+  code           String
+  clinicType     ClinicType @default(WESTERN)
+  nameEn         String
+  nameZh         String?
+  qualification  String?
+  address        String?
+  phone          String?
+  fax            String?
+  openTime       String     @default("09:00")
+  closeTime      String     @default("21:00")
+  timezone       String     @default("Asia/Hong_Kong")
+  slotMinutes    Int        @default(15)
+  healsClinicId  String?
+  blockchainId   String?
+  qrCode         String?
+  active         Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  doctorClinics  DoctorClinic[]
+  userClinics    UserClinic[]
+  patientClinics PatientClinic[]
+
+  @@unique([organizationId, code])
+  @@map("clinics")
+}
+
+model Doctor {
+  id               String   @id @default(uuid()) @db.Uuid
+  organizationId   String   @db.Uuid
+  code             String
+  nameEn           String
+  nameZh           String?
+  specialtyEn      String?
+  specialtyZh      String?
+  phone            String?
+  email            String?
+  healsDoctorId    String?
+  printTitle       String   @default("Doctor")
+  signatureDataUrl String?
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id])
+  doctorClinics DoctorClinic[]
+  userDoctors   UserDoctor[]
+  linkedUser    User?
+
+  @@unique([organizationId, code])
+  @@map("doctors")
+}
+
+model DoctorClinic {
+  doctorId String @db.Uuid
+  clinicId String @db.Uuid
+
+  doctor Doctor @relation(fields: [doctorId], references: [id])
+  clinic Clinic @relation(fields: [clinicId], references: [id])
+
+  @@id([doctorId, clinicId])
+  @@map("doctor_clinics")
+}
+
+model User {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  username       String
+  passwordHash   String
+  displayName    String
+  linkedDoctorId String?  @unique @db.Uuid
+  mfaEnabled     Boolean  @default(false)
+  totpEnabled    Boolean  @default(false)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  linkedDoctor Doctor?          @relation(fields: [linkedDoctorId], references: [id])
+  userRoles    UserRole[]
+  userClinics  UserClinic[]
+  userDoctors  UserDoctor[]
+  restriction  UserRestriction?
+  sessions     Session[]
+  mfaMethods   MfaMethod[]
+  auditLogs    AuditLog[]
+
+  @@unique([organizationId, username])
+  @@map("users")
+}
+
+model Role {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String
+  description    String?
+  createdAt      DateTime @default(now())
+
+  organization    Organization     @relation(fields: [organizationId], references: [id])
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+
+  @@unique([organizationId, name])
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique
+  moduleGroup String
+  description String?
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+
+  user User @relation(fields: [userId], references: [id])
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserClinic {
+  userId   String @db.Uuid
+  clinicId String @db.Uuid
+
+  user   User   @relation(fields: [userId], references: [id])
+  clinic Clinic @relation(fields: [clinicId], references: [id])
+
+  @@id([userId, clinicId])
+  @@map("user_clinics")
+}
+
+model UserDoctor {
+  userId   String @db.Uuid
+  doctorId String @db.Uuid
+
+  user   User   @relation(fields: [userId], references: [id])
+  doctor Doctor @relation(fields: [doctorId], references: [id])
+
+  @@id([userId, doctorId])
+  @@map("user_doctors")
+}
+
+model UserRestriction {
+  userId                 String  @id @db.Uuid
+  restrictPatientData    Boolean @default(false)
+  restrictMedicalRecords Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("user_restrictions")
+}
+
+model Session {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  tokenHash      String   @unique
+  csrfToken      String
+  mfaVerified    Boolean  @default(false)
+  ipAddress      String?
+  userAgent      String?
+  expiresAt      DateTime
+  lastActivityAt DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model MfaMethod {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  methodType  String   // SMS_OTP | TOTP
+  destination String?  // e.g. +852-90000001
+  secretEnc   String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("mfa_methods")
+}
+
+model AuditLog {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @db.Uuid
+  clinicId       String?     @db.Uuid
+  actorId        String      @db.Uuid
+  action         String
+  resourceType   String
+  resourceId     String?
+  result         AuditResult @default(SUCCESS)
+  occurredAt     DateTime    @default(now())
+  requestId      String
+  changedFields  String[]
+  reason         String?
+
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([organizationId, occurredAt])
+  @@index([clinicId, occurredAt])
+  @@map("audit_logs")
+}
+
+// 9.2 Patient management
+model Patient {
+  id                String    @id @default(uuid()) @db.Uuid
+  organizationId    String    @db.Uuid
+  patientCode       String
+  englishName       String?
+  chineseName       String?
+  salutation        String?
+  gender            Gender    @default(UNKNOWN)
+  dateOfBirth       DateTime? @db.Date
+  mobileAreaCode    String?   @default("+852")
+  mobile            String?
+  telephoneAreaCode String?   @default("+852")
+  telephone         String?
+  email             String?
+  occupation        String?
+  category          String?
+  bloodType         String?
+  primaryDoctorId   String?   @db.Uuid
+  referrerCategory  String?
+  referrerName      String?
+  familyHistory     String?
+  remarks           String?
+  ehrssId           String?
+  active            Boolean   @default(true)
+  version           Int       @default(1)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  organization      Organization              @relation(fields: [organizationId], references: [id])
+  patientClinics    PatientClinic[]
+  identifiers       PatientIdentifier[]
+  addresses         PatientAddress[]
+  contacts          PatientContact[]
+  emergencyContacts PatientEmergencyContact[]
+  relationships     PatientRelationship[]     @relation("PrimaryPatient")
+  insurances        PatientInsurance[]
+  consents          PatientConsent[]
+  allergies         PatientAllergy[]
+  callLogs          PatientCallLog[]
+  documents         PatientDocument[]
+
+  @@unique([organizationId, patientCode])
+  @@index([organizationId, englishName])
+  @@index([organizationId, chineseName])
+  @@index([organizationId, mobile])
+  @@map("patients")
+}
+
+model PatientClinic {
+  patientId String   @db.Uuid
+  clinicId  String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  clinic  Clinic  @relation(fields: [clinicId], references: [id])
+
+  @@id([patientId, clinicId])
+  @@map("patient_clinics")
+}
+
+model PatientIdentifier {
+  id               String   @id @default(uuid()) @db.Uuid
+  patientId        String   @db.Uuid
+  documentType     String   // HKID | PASSPORT | OTHER
+  identifierHash   String
+  identifierMasked String
+  encryptedValue   String
+  isPrimary        Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([identifierHash])
+  @@map("patient_identifiers")
+}
+
+model PatientAddress {
+  id          String  @id @default(uuid()) @db.Uuid
+  patientId   String  @db.Uuid
+  addressType String  // RESIDENTIAL | OFFICE
+  district    String?
+  region      String?
+  fullAddress String?
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("patient_addresses")
+}
+
+model PatientContact {
+  id          String  @id @default(uuid()) @db.Uuid
+  patientId   String  @db.Uuid
+  channel     String  // MOBILE | TEL | EMAIL
+  normalized  String
+  displayText String
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([normalized])
+  @@map("patient_contacts")
+}
+
+model PatientEmergencyContact {
+  id           String  @id @default(uuid()) @db.Uuid
+  patientId    String  @db.Uuid
+  name         String
+  mobile       String?
+  relationship String?
+  remarks      String?
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("patient_emergency_contacts")
+}
+
+model PatientRelationship {
+  id               String  @id @default(uuid()) @db.Uuid
+  patientId        String  @db.Uuid
+  relatedPatientId String? @db.Uuid
+  relatedName      String
+  relationship     String
+
+  patient Patient @relation("PrimaryPatient", fields: [patientId], references: [id])
+
+  @@map("patient_relationships")
+}
+
+model PatientInsurance {
+  id             String  @id @default(uuid()) @db.Uuid
+  patientId      String  @db.Uuid
+  insurerName    String
+  policyNumber   String
+  memberNumber   String?
+  remarks        String?
+  isDefault      Boolean @default(false)
+  active         Boolean @default(true)
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("patient_insurances")
+}
+
+model PatientConsent {
+  id               String   @id @default(uuid()) @db.Uuid
+  patientId        String   @db.Uuid
+  consentType      String   // MARKETING | EHRSS
+  accepted         Boolean  @default(false)
+  recordedAt       DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("patient_consents")
+}
+
+model PatientAllergy {
+  id          String   @id @default(uuid()) @db.Uuid
+  patientId   String   @db.Uuid
+  allergen    String
+  severity    String?
+  reaction    String?
+  recordedBy  String   @db.Uuid
+  recordedAt  DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("patient_allergies")
+}
+
+model PatientCallLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  patientId  String   @db.Uuid
+  clinicId   String   @db.Uuid
+  summary    String
+  recordedBy String   @db.Uuid
+  calledAt   DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("patient_call_logs")
+}
+
+model PatientDocument {
+  id         String   @id @default(uuid()) @db.Uuid
+  patientId  String   @db.Uuid
+  title      String
+  mimeType   String
+  storageKey String
+  uploadedBy String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("patient_documents")
+}
+
+model PatientCodeSequence {
+  organizationId String @id @db.Uuid
+  lastNumber     BigInt @default(0)
+
+  @@map("patient_code_sequences")
+}
+
+// 9.3 Appointments and front desk
+model Appointment {
+  id              String            @id @default(uuid()) @db.Uuid
+  organizationId  String            @db.Uuid
+  clinicId        String            @db.Uuid
+  doctorId        String            @db.Uuid
+  patientId       String            @db.Uuid
+  startAt         DateTime          @db.Timestamptz(3)
+  endAt           DateTime          @db.Timestamptz(3)
+  status          AppointmentStatus @default(SCHEDULED)
+  durationMinutes Int
+  source          String            @default("FRONT_DESK")
+  note            String?
+  secondaryNote   String?
+  voucherNumber   String?
+  memo            String?
+  createdBy       String            @db.Uuid
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  version         Int               @default(1)
+
+  @@index([clinicId, startAt])
+  @@index([doctorId, startAt])
+  @@index([patientId, startAt])
+  @@map("appointments")
+}
+
+model AppointmentNote {
+  id              String  @id @default(uuid()) @db.Uuid
+  clinicId        String  @db.Uuid
+  note            String
+  durationMinutes Int     @default(15)
+  colorHex        String  @default("#087e91")
+  active          Boolean @default(true)
+
+  @@map("appointment_notes")
+}
+
+model AppointmentStatusHistory {
+  id            String            @id @default(uuid()) @db.Uuid
+  appointmentId String            @db.Uuid
+  fromStatus    AppointmentStatus?
+  toStatus      AppointmentStatus
+  changedBy     String            @db.Uuid
+  changedAt     DateTime          @default(now())
+
+  @@map("appointment_status_history")
+}
+
+model DoctorSchedule {
+  id        String @id @default(uuid()) @db.Uuid
+  doctorId  String @db.Uuid
+  clinicId  String @db.Uuid
+  dayOfWeek Int    // 1=Mon..7=Sun
+  startTime String
+  endTime   String
+
+  @@map("doctor_schedules")
+}
+
+model ClinicHours {
+  id        String @id @default(uuid()) @db.Uuid
+  clinicId  String @db.Uuid
+  dayOfWeek Int
+  openTime  String
+  closeTime String
+  closed    Boolean @default(false)
+
+  @@map("clinic_hours")
+}
+
+model PublicHoliday {
+  id          String   @id @default(uuid()) @db.Uuid
+  clinicId    String   @db.Uuid
+  holidayDate DateTime @db.Date
+  year        Int
+  note        String
+
+  @@unique([clinicId, holidayDate])
+  @@map("public_holidays")
+}
+
+model QueueEntry {
+  id               String      @id @default(uuid()) @db.Uuid
+  organizationId   String      @db.Uuid
+  clinicId         String      @db.Uuid
+  doctorId         String?     @db.Uuid
+  patientId        String      @db.Uuid
+  appointmentId    String?     @unique @db.Uuid
+  businessDate     DateTime    @db.Date
+  queueNumber      Int
+  source           String      @default("WALK_IN")
+  note             String?
+  durationMinutes  Int         @default(15)
+  voucherNumber    String?
+  memo             String?
+  status           QueueStatus @default(WAITING)
+  billingStatus    TaskStatus  @default(NOT_REQUIRED)
+  dispensingStatus TaskStatus  @default(NOT_REQUIRED)
+  laboratoryStatus TaskStatus  @default(NOT_REQUIRED)
+  arrivedAt        DateTime    @default(now())
+  completedAt      DateTime?
+
+  @@unique([clinicId, businessDate, queueNumber])
+  @@index([clinicId, businessDate, status])
+  @@map("queue_entries")
+}
+
+model QueueCounter {
+  clinicId     String   @db.Uuid
+  businessDate DateTime @db.Date
+  lastNumber   Int      @default(0)
+
+  @@id([clinicId, businessDate])
+  @@map("queue_counters")
+}
+
+model QueueStatusHistory {
+  id           String      @id @default(uuid()) @db.Uuid
+  queueEntryId String      @db.Uuid
+  fromStatus   QueueStatus?
+  toStatus     QueueStatus
+  changedBy    String      @db.Uuid
+  changedAt    DateTime    @default(now())
+
+  @@map("queue_status_history")
+}
+
+model Recall {
+  id          String   @id @default(uuid()) @db.Uuid
+  clinicId    String   @db.Uuid
+  doctorId    String?  @db.Uuid
+  patientId   String   @db.Uuid
+  recallDate  DateTime @db.Date
+  note        String?
+  status      String   @default("PENDING")
+  contacted   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@map("recalls")
+}
+
+model AppointmentReminder {
+  id                 String   @id @default(uuid()) @db.Uuid
+  appointmentId      String   @db.Uuid
+  clinicId           String   @db.Uuid
+  channel            String   // EMAIL | SMS
+  scheduledAt        DateTime
+  appointmentVersion Int
+  status             String   @default("PENDING")
+  idempotencyKey     String   @unique
+  sentAt             DateTime?
+
+  @@map("appointment_reminders")
+}
+
+model VoiceMessage {
+  id         String   @id @default(uuid()) @db.Uuid
+  clinicId   String   @db.Uuid
+  doctorId   String   @db.Uuid
+  recordedAt DateTime @default(now())
+  transcript String?
+  storageKey String?
+  reviewed   Boolean  @default(false)
+
+  @@map("voice_messages")
+}
+
+model InsurancePreapproval {
+  id          String   @id @default(uuid()) @db.Uuid
+  clinicId    String   @db.Uuid
+  patientId   String   @db.Uuid
+  doctorId    String   @db.Uuid
+  insurerName String
+  status      String   @default("PENDING")
+  validUntil  DateTime @db.Date
+  referenceNo String?
+
+  @@map("insurance_preapprovals")
+}
+
+// 9.4 Clinical records
+model Consultation {
+  id                  String             @id @default(uuid()) @db.Uuid
+  organizationId      String             @db.Uuid
+  clinicId            String             @db.Uuid
+  doctorId            String             @db.Uuid
+  patientId           String             @db.Uuid
+  queueEntryId        String?            @db.Uuid
+  status              ConsultationStatus @default(DRAFT)
+  presentingComplaint String?
+  medicalHistory      String?
+  examination         String?
+  assessment          String?
+  treatmentPlan       String?
+  version             Int                @default(1)
+  createdAt           DateTime           @default(now())
+  finalizedAt         DateTime?
+  updatedAt           DateTime           @updatedAt
+
+  @@index([patientId, createdAt])
+  @@index([clinicId, doctorId, createdAt])
+  @@map("consultations")
+}
+
+model ConsultationVersion {
+  id                  String   @id @default(uuid()) @db.Uuid
+  consultationId      String   @db.Uuid
+  versionNumber       Int
+  presentingComplaint String?
+  medicalHistory      String?
+  examination         String?
+  assessment          String?
+  treatmentPlan       String?
+  amendmentReason     String?
+  authorId            String   @db.Uuid
+  recordedAt          DateTime @default(now())
+
+  @@unique([consultationId, versionNumber])
+  @@map("consultation_versions")
+}
+
+model ClinicalNote {
+  id             String   @id @default(uuid()) @db.Uuid
+  consultationId String   @db.Uuid
+  section        String
+  content        String
+  createdAt      DateTime @default(now())
+
+  @@map("clinical_notes")
+}
+
+model Diagnosis {
+  id             String  @id @default(uuid()) @db.Uuid
+  consultationId String  @db.Uuid
+  codeSystem     String  @default("HKCTT")
+  code           String
+  term           String
+  isPrimary      Boolean @default(true)
+
+  @@map("diagnoses")
+}
+
+model HealthMeasurement {
+  id             String   @id @default(uuid()) @db.Uuid
+  patientId      String   @db.Uuid
+  clinicId       String   @db.Uuid
+  consultationId String?  @db.Uuid
+  systolicBp     Int?
+  diastolicBp    Int?
+  heartRate      Int?
+  temperatureC   Decimal? @db.Decimal(4, 1)
+  weightKg       Decimal? @db.Decimal(5, 2)
+  heightCm       Decimal? @db.Decimal(5, 2)
+  spo2Percent    Int?
+  bloodGlucose   Decimal? @db.Decimal(5, 2)
+  recordedBy     String   @db.Uuid
+  recordedAt     DateTime @default(now())
+
+  @@map("health_measurements")
+}
+
+model Prescription {
+  id             String   @id @default(uuid()) @db.Uuid
+  consultationId String?  @db.Uuid
+  clinicId       String   @db.Uuid
+  doctorId       String   @db.Uuid
+  patientId      String   @db.Uuid
+  status         String   @default("ACTIVE") // DRAFT | ACTIVE | DISPENSED | CANCELLED
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id              String @id @default(uuid()) @db.Uuid
+  prescriptionId  String @db.Uuid
+  inventoryItemId String @db.Uuid
+  drugName        String
+  dosage          String
+  frequency       String
+  durationDays    Int
+  quantity        Int
+  instructions    String?
+
+  @@map("prescription_items")
+}
+
+model Dispensation {
+  id             String   @id @default(uuid()) @db.Uuid
+  prescriptionId String   @unique @db.Uuid
+  clinicId       String   @db.Uuid
+  patientId      String   @db.Uuid
+  dispensedBy    String   @db.Uuid
+  idempotencyKey String   @unique
+  dispensedAt    DateTime @default(now())
+
+  @@map("dispensations")
+}
+
+model DispensationItem {
+  id                String @id @default(uuid()) @db.Uuid
+  dispensationId    String @db.Uuid
+  inventoryItemId   String @db.Uuid
+  batchId           String @db.Uuid
+  quantityDispensed Int
+
+  @@map("dispensation_items")
+}
+
+model LabOrder {
+  id             String   @id @default(uuid()) @db.Uuid
+  consultationId String?  @db.Uuid
+  clinicId       String   @db.Uuid
+  doctorId       String   @db.Uuid
+  patientId      String   @db.Uuid
+  laboratoryName String
+  status         String   @default("ORDERED")
+  orderedAt      DateTime @default(now())
+
+  @@map("lab_orders")
+}
+
+model LabOrderItem {
+  id         String @id @default(uuid()) @db.Uuid
+  labOrderId String @db.Uuid
+  testCode   String
+  testName   String
+  costCents  BigInt
+  priceCents BigInt
+
+  @@map("lab_order_items")
+}
+
+model LabResult {
+  id         String   @id @default(uuid()) @db.Uuid
+  labOrderId String   @db.Uuid
+  summary    String
+  abnormal   Boolean  @default(false)
+  storageKey String?
+  receivedAt DateTime @default(now())
+
+  @@map("lab_results")
+}
+
+model ClinicalDocument {
+  id             String   @id @default(uuid()) @db.Uuid
+  consultationId String?  @db.Uuid
+  clinicId       String   @db.Uuid
+  doctorId       String   @db.Uuid
+  patientId      String   @db.Uuid
+  docType        String   // CERTIFICATE | REFERRAL | LETTER
+  title          String
+  renderedHtml   String
+  createdAt      DateTime @default(now())
+
+  @@map("clinical_documents")
+}
+
+model MedicalAttachment {
+  id             String   @id @default(uuid()) @db.Uuid
+  consultationId String   @db.Uuid
+  patientId      String   @db.Uuid
+  filename       String
+  storageKey     String
+  createdAt      DateTime @default(now())
+
+  @@map("medical_attachments")
+}
+
+// 9.5 Pharmacy and warehouse
+model InventoryItem {
+  id                  String            @id @default(uuid()) @db.Uuid
+  organizationId      String            @db.Uuid
+  type                InventoryItemType
+  code                String
+  name                String
+  unit                String            @default("TAB")
+  reorderLevel        Int               @default(10)
+  unitCostCents       BigInt            @default(0)
+  unitSellingCents    BigInt            @default(0)
+  active              Boolean           @default(true)
+  createdAt           DateTime          @default(now())
+
+  @@unique([organizationId, code])
+  @@map("inventory_items")
+}
+
+model DrugDetails {
+  inventoryItemId        String  @id @db.Uuid
+  genericName            String?
+  brandName              String?
+  strength               String?
+  dosageForm             String?
+  dangerousDrug          Boolean @default(false)
+  requiresExpiryTracking Boolean @default(true)
+
+  @@map("drug_details")
+}
+
+model InventoryLocation {
+  id       String @id @default(uuid()) @db.Uuid
+  clinicId String @db.Uuid
+  code     String
+  name     String
+
+  @@map("inventory_locations")
+}
+
+model StockBatch {
+  id                String    @id @default(uuid()) @db.Uuid
+  inventoryItemId   String    @db.Uuid
+  clinicId          String    @db.Uuid
+  batchNumber       String
+  expiryDate        DateTime? @db.Date
+  quantityAvailable Int
+  unitCostCents     BigInt
+  receivedAt        DateTime  @default(now())
+
+  @@index([clinicId, inventoryItemId, expiryDate])
+  @@map("stock_batches")
+}
+
+model StockMovement {
+  id              String            @id @default(uuid()) @db.Uuid
+  clinicId        String            @db.Uuid
+  inventoryItemId String            @db.Uuid
+  batchId         String?           @db.Uuid
+  movementType    StockMovementType
+  signedQuantity  Int
+  unitCostCents   BigInt
+  referenceType   String?
+  referenceId     String?
+  reason          String?
+  actorId         String            @db.Uuid
+  occurredAt      DateTime          @default(now())
+
+  @@index([clinicId, inventoryItemId, occurredAt])
+  @@map("stock_movements")
+}
+
+model StockAdjustment {
+  id              String   @id @default(uuid()) @db.Uuid
+  clinicId        String   @db.Uuid
+  inventoryItemId String   @db.Uuid
+  deltaQuantity   Int
+  reason          String
+  approvedBy      String   @db.Uuid
+  createdAt       DateTime @default(now())
+
+  @@map("stock_adjustments")
+}
+
+model StockTransfer {
+  id              String   @id @default(uuid()) @db.Uuid
+  fromClinicId    String   @db.Uuid
+  toClinicId      String   @db.Uuid
+  inventoryItemId String   @db.Uuid
+  quantity        Int
+  createdBy       String   @db.Uuid
+  createdAt       DateTime @default(now())
+
+  @@map("stock_transfers")
+}
+
+model InventorySupplier {
+  id      String  @id @default(uuid()) @db.Uuid
+  name    String
+  phone   String?
+  email   String?
+  address String?
+
+  @@map("inventory_suppliers")
+}
+
+model ReorderRule {
+  id              String @id @default(uuid()) @db.Uuid
+  clinicId        String @db.Uuid
+  inventoryItemId String @db.Uuid
+  reorderLevel    Int
+  targetQuantity  Int
+
+  @@map("reorder_rules")
+}
+
+model ControlledDrugEntry {
+  id              String   @id @default(uuid()) @db.Uuid
+  clinicId        String   @db.Uuid
+  inventoryItemId String   @db.Uuid
+  patientId       String?  @db.Uuid
+  doctorId        String?  @db.Uuid
+  movementType    String
+  signedQuantity  Int
+  runningBalance  Int
+  batchNumber     String
+  recordedBy      String   @db.Uuid
+  recordedAt      DateTime @default(now())
+
+  @@map("controlled_drug_entries")
+}
+
+// 9.6 Accounting and finance
+model ChargeAccount {
+  id             String  @id @default(uuid()) @db.Uuid
+  clinicId       String  @db.Uuid
+  accountName    String
+  source         String
+  feePercent     Decimal @default(0) @db.Decimal(5, 2)
+  minFeeCents    BigInt  @default(0)
+  accountType    String  @default("NORMAL") // NORMAL | AR
+  posEnabled     Boolean @default(false)
+  active         Boolean @default(true)
+
+  @@map("charge_accounts")
+}
+
+model ChargeCategory {
+  id       String @id @default(uuid()) @db.Uuid
+  clinicId String @db.Uuid
+  name     String
+
+  @@map("charge_categories")
+}
+
+model ChargeItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  clinicId   String  @db.Uuid
+  categoryId String? @db.Uuid
+  name       String
+  feeCents   BigInt
+  active     Boolean @default(true)
+
+  @@map("charge_items")
+}
+
+model Invoice {
+  id               String        @id @default(uuid()) @db.Uuid
+  organizationId   String        @db.Uuid
+  invoiceNumber    String        @unique
+  clinicId         String        @db.Uuid
+  doctorId         String?       @db.Uuid
+  patientId        String        @db.Uuid
+  consultationId   String?       @db.Uuid
+  queueEntryId     String?       @db.Uuid
+  status           InvoiceStatus @default(DRAFT)
+  subtotalCents    BigInt
+  discountCents    BigInt        @default(0)
+  creditCents      BigInt        @default(0)
+  totalCents       BigInt
+  paidCents        BigInt        @default(0)
+  outstandingCents BigInt
+  voidReason       String?
+  issuedAt         DateTime?
+  createdAt        DateTime      @default(now())
+
+  @@index([clinicId, createdAt])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id             String @id @default(uuid()) @db.Uuid
+  invoiceId      String @db.Uuid
+  category       String
+  description    String
+  quantity       BigInt
+  unitPriceCents BigInt
+  lineTotalCents BigInt
+
+  @@map("invoice_items")
+}
+
+model Payment {
+  id              String   @id @default(uuid()) @db.Uuid
+  invoiceId       String   @db.Uuid
+  clinicId        String   @db.Uuid
+  chargeAccountId String   @db.Uuid
+  method          String   // CASH | CARD_POS | ALIPAY | INSURANCE_AR | OTHER
+  amountCents     BigInt
+  posTerminalCode String?
+  idempotencyKey  String   @unique
+  receivedBy      String   @db.Uuid
+  receivedAt      DateTime @default(now())
+
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id          String @id @default(uuid()) @db.Uuid
+  paymentId   String @db.Uuid
+  invoiceId   String @db.Uuid
+  amountCents BigInt
+
+  @@map("payment_allocations")
+}
+
+model Refund {
+  id             String   @id @default(uuid()) @db.Uuid
+  paymentId      String   @db.Uuid
+  invoiceId      String   @db.Uuid
+  amountCents    BigInt
+  reason         String
+  idempotencyKey String   @unique
+  approvedBy     String   @db.Uuid
+  refundedAt     DateTime @default(now())
+
+  @@map("refunds")
+}
+
+model CreditNote {
+  id          String   @id @default(uuid()) @db.Uuid
+  invoiceId   String   @db.Uuid
+  amountCents BigInt
+  reason      String
+  createdBy   String   @db.Uuid
+  createdAt   DateTime @default(now())
+
+  @@map("credit_notes")
+}
+
+model Expense {
+  id            String   @id @default(uuid()) @db.Uuid
+  clinicId      String   @db.Uuid
+  expenseDate   DateTime @db.Date
+  payeeName     String
+  categoryName  String
+  paymentMethod String
+  amountCents   BigInt
+  remarks       String?
+  createdBy     String   @db.Uuid
+  createdAt     DateTime @default(now())
+
+  @@map("expenses")
+}
+
+model ExpenseCategory {
+  id       String @id @default(uuid()) @db.Uuid
+  clinicId String @db.Uuid
+  name     String
+
+  @@map("expense_categories")
+}
+
+model Payee {
+  id       String  @id @default(uuid()) @db.Uuid
+  clinicId String  @db.Uuid
+  name     String
+  phone    String?
+
+  @@map("payees")
+}
+
+model AccountsPayable {
+  id            String    @id @default(uuid()) @db.Uuid
+  clinicId      String    @db.Uuid
+  entryDate     DateTime  @db.Date
+  settledDate   DateTime? @db.Date
+  settled       Boolean   @default(false)
+  payeeName     String
+  categoryName  String
+  paymentMethod String
+  amountCents   BigInt
+  remarks       String?
+  createdBy     String    @db.Uuid
+
+  @@map("accounts_payable")
+}
+
+model PosTerminal {
+  id           String  @id @default(uuid()) @db.Uuid
+  clinicId     String  @db.Uuid
+  terminalCode String
+  accountName  String
+  active       Boolean @default(true)
+
+  @@map("pos_terminals")
+}
+
+model PosTransaction {
+  id           String   @id @default(uuid()) @db.Uuid
+  clinicId     String   @db.Uuid
+  terminalCode String
+  accountName  String
+  paymentId    String   @db.Uuid
+  amountCents  BigInt
+  occurredAt   DateTime @default(now())
+
+  @@map("pos_transactions")
+}
+
+// 9.7 Settings and infrastructure
+model SystemSetting {
+  organizationId String @id @db.Uuid
+  configJson     Json
+
+  @@map("system_settings")
+}
+
+model ClinicSetting {
+  clinicId   String @id @db.Uuid
+  configJson Json
+
+  @@map("clinic_settings")
+}
+
+model DoctorSetting {
+  doctorId   String @id @db.Uuid
+  configJson Json
+
+  @@map("doctor_settings")
+}
+
+model DocumentTemplate {
+  id          String @id @default(uuid()) @db.Uuid
+  doctorId    String? @db.Uuid
+  name        String
+  category    String
+  title       String
+  printerName String @default("DEFAULT_A4")
+  docType     String
+  htmlBody    String
+
+  @@map("document_templates")
+}
+
+model PrinterTemplate {
+  id           String @id @default(uuid()) @db.Uuid
+  clinicId     String @db.Uuid
+  presetType   String
+  printerName  String
+  deviceName   String
+  paperSize    String
+  marginLeftMm Int    @default(10)
+  marginRightMm Int   @default(10)
+  marginTopMm  Int    @default(10)
+  marginBottomMm Int  @default(10)
+
+  @@map("printer_templates")
+}
+
+model MedicalDictionary {
+  id       String @id @default(uuid()) @db.Uuid
+  category String // Allergy | Diagnosis | Procedure | Vaccine | Action
+  term     String
+  code     String?
+
+  @@map("medical_dictionary")
+}
+
+model DoctorDictionary {
+  id          String @id @default(uuid()) @db.Uuid
+  doctorId    String @db.Uuid
+  kind        String // Action | Diagnosis | Instruction
+  term        String
+  code        String?
+  subCategory String?
+
+  @@map("doctor_dictionary")
+}
+
+model Laboratory {
+  id      String  @id @default(uuid()) @db.Uuid
+  name    String  @unique
+  phone   String?
+  address String?
+
+  @@map("laboratories")
+}
+
+model LaboratoryTest {
+  id             String @id @default(uuid()) @db.Uuid
+  laboratoryName String
+  testName       String
+  costCents      BigInt
+  priceCents     BigInt
+
+  @@map("laboratory_tests")
+}
+
+model AddressBook {
+  id             String  @id @default(uuid()) @db.Uuid
+  doctorId       String? @db.Uuid
+  name           String
+  isReferrer     Boolean @default(false)
+  phone          String?
+  fax            String?
+  address        String?
+  mobile         String?
+  email          String?
+
+  @@map("address_book")
+}
+
+model Notification {
+  id         String   @id @default(uuid()) @db.Uuid
+  clinicId   String   @db.Uuid
+  category   String   // 待開賬單 | 預約請求 | 新隊列 | 推廣優惠 | 系統通知 | Waybill | HealsPayment | 預付額支付
+  title      String
+  body       String
+  createdAt  DateTime @default(now())
+
+  @@map("notifications")
+}
+
+model NotificationRecipient {
+  notificationId String    @db.Uuid
+  userId         String    @db.Uuid
+  readAt         DateTime?
+
+  @@id([notificationId, userId])
+  @@map("notification_recipients")
+}
+
+model IntegrationSetting {
+  id           String  @id @default(uuid()) @db.Uuid
+  clinicId     String? @db.Uuid
+  providerKey  String  // SMS | EMAIL | POS | ALIPAY | EHRSS | HKCTT | HEALS
+  enabled      Boolean @default(false)
+  endpointUrl  String?
+  metadataJson Json?
+
+  @@map("integration_settings")
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  eventType   String
+  clinicId    String?   @db.Uuid
+  payloadJson Json
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@map("outbox_events")
+}
